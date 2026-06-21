@@ -308,4 +308,22 @@ router.post('/ports/kill', async (req, res) => {
   }
 });
 
+router.post('/ports/block', async (req, res) => {
+  try {
+    await system.blockPort((req.body || {}).port);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'could not block port' });
+  }
+});
+
+router.post('/ports/unblock', async (req, res) => {
+  try {
+    await system.unblockPort((req.body || {}).port);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'could not unblock port' });
+  }
+});
+
 module.exports = router;

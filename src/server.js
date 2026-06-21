@@ -2,6 +2,7 @@
 
 const express = require('express');
 const path = require('path');
+const system = require('./system');
 
 function createApp() {
   const app = express();
@@ -13,7 +14,12 @@ function createApp() {
 
 // Exported as a launcher so bin/devtrack.js can start it; also runnable directly.
 function startServer(port = process.env.DEVTRACK_PORT || 7700, cb) {
-  return createApp().listen(port, cb);
+  const srv = createApp().listen(port, () => {
+    const addr = srv.address();
+    if (addr && addr.port) system.setCurrentPort(addr.port);
+    if (cb) cb();
+  });
+  return srv;
 }
 
 if (require.main === module) {

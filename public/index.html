@@ -464,6 +464,19 @@
     .port-row .proc { flex: 1; min-width: 0; }
     .port-row .proc .pname { font-weight: 600; font-family: var(--mono); font-size: 13px; }
     .port-row .proc .ppid { color: var(--muted); font-size: 12px; }
+    .port-row.reserved .port-no {
+      color: var(--amber); background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.3);
+    }
+    .port-row .lock-badge {
+      font-size: 11px; font-weight: 600; color: var(--amber);
+      background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.3);
+      padding: 3px 8px; border-radius: 6px; flex-shrink: 0;
+    }
+    .port-row.current { border-color: rgba(88,166,255,0.4); }
+    .port-row.current .port-no {
+      color: var(--accent); background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.3);
+    }
+    .port-row .lock-badge.current { color: var(--accent); background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.3); }
 
     /* ---------- Activity log ---------- */
     .log-row { display: flex; gap: 12px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); }
@@ -1114,9 +1127,25 @@
 
     // ---------- Confirm modal ----------
     let pendingDelete = null;
+    let pendingConfirm = null;
+
+    // Generic confirmation: shows the modal and runs onConfirm if accepted.
+    function confirmAction({ title, text, confirmLabel = 'Confirm', danger = true, onConfirm }) {
+      pendingConfirm = onConfirm;
+      $('#modal-title').textContent = title;
+      $('#modal-text').textContent = text;
+      $('#modal-list').innerHTML = '';
+      const btn = $('#modal-confirm');
+      btn.textContent = confirmLabel;
+      btn.className = 'btn ' + (danger ? 'danger solid' : 'primary');
+      $('#modal-wrap').classList.add('show');
+    }
+
     function confirmDelete(branches) {
       if (!branches.length) return;
       pendingDelete = branches;
+      $('#modal-confirm').textContent = 'Delete';
+      $('#modal-confirm').className = 'btn danger solid';
       $('#modal-title').textContent = 'Delete ' + branches.length + ' branch' + (branches.length > 1 ? 'es' : '') + '?';
       $('#modal-text').textContent = 'This permanently deletes the following branch' + (branches.length > 1 ? 'es' : '') + '. Remote deletions are pushed to the origin.';
       $('#modal-list').innerHTML = branches.map((b) =>
@@ -1124,10 +1153,16 @@
       ).join('');
       $('#modal-wrap').classList.add('show');
     }
-    function closeModal() { $('#modal-wrap').classList.remove('show'); pendingDelete = null; }
+    function closeModal() { $('#modal-wrap').classList.remove('show'); pendingDelete = null; pendingConfirm = null; }
     $('#modal-cancel').addEventListener('click', closeModal);
     $('#modal-wrap').addEventListener('click', (e) => { if (e.target === $('#modal-wrap')) closeModal(); });
     $('#modal-confirm').addEventListener('click', async () => {
+      if (pendingConfirm) {
+        const fn = pendingConfirm;
+        closeModal();
+        await fn();
+        return;
+      }
       if (!pendingDelete) return;
       const branches = pendingDelete.map((b) => ({ name: b.name, type: b.type }));
       closeModal();
@@ -1448,18 +1483,66 @@
         return;
       }
       $('#ports-summary').innerHTML = '<b style="color:var(--text);">' + ports.length + '</b> port' + (ports.length === 1 ? '' : 's') + ' in use';
-      $('#ports-list').innerHTML = ports.map((p) =>
-        '<div class="port-row"><span class="port-no">:' + p.port + '</span>' +
-        '<div class="proc"><div class="pname">' + esc(p.process || 'unknown') + '</div>' +
-        '<div class="ppid">' + (p.pid ? 'PID ' + p.pid : 'pid unknown') + '</div></div>' +
-        (p.pid ? '<button class="btn danger" data-kill="' + p.pid + '" data-port="' + p.port + '">Kill</button>' : '') +
-        '</div>'
-      ).join('');
+      $('#ports-list').innerHTML = ports.map((p) => {
+        let actions, sub, cls;
+        if (p.current) {
+          cls = ' current';
+          sub = 'this dashboard — PID ' + p.pid;
+          actions = '<span class="lock-badge current">Current</span>' +
+            '<button class="btn danger" data-stop="' + p.pid + '" data-port="' + p.port + '">Stop</button>';
+        } else if (p.reserved) {
+          cls = ' reserved';
+          sub = 'held by devtrack — no process can bind';
+          actions = '<span class="lock-badge">Reserved</span>' +
+            '<button class="btn" data-unblock="' + p.port + '">Unblock</button>';
+        } else {
+          cls = '';
+          sub = p.pid ? 'PID ' + p.pid : 'pid unknown';
+          actions = (p.pid ? '<button class="btn danger" data-kill="' + p.pid + '" data-port="' + p.port + '">Kill</button>' : '') +
+            '<button class="btn danger solid" data-block="' + p.port + '">Block</button>';
+        }
+        return '<div class="port-row' + cls + '">' +
+          '<span class="port-no">:' + p.port + '</span>' +
+          '<div class="proc"><div class="pname">' + esc(p.process || 'unknown') + '</div>' +
+          '<div class="ppid">' + sub + '</div></div>' +
+          actions +
+          '</div>';
+      }).join('');
+
       $$('#ports-list [data-kill]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           try { await api('POST', '/api/ports/kill', { pid: parseInt(btn.dataset.kill, 10) }); } catch { return; }
           toast('Killed process on :' + btn.dataset.port, 'success');
           setTimeout(loadPorts, 400);
+        });
+      });
+      $$('#ports-list [data-block]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true; btn.textContent = 'Blocking…';
+          try { await api('POST', '/api/ports/block', { port: parseInt(btn.dataset.block, 10) }); } catch { btn.disabled = false; btn.textContent = 'Block'; return; }
+          toast('Port :' + btn.dataset.block + ' blocked — reserved for this system', 'success');
+          setTimeout(loadPorts, 400);
+        });
+      });
+      $$('#ports-list [data-unblock]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try { await api('POST', '/api/ports/unblock', { port: parseInt(btn.dataset.unblock, 10) }); } catch { return; }
+          toast('Port :' + btn.dataset.unblock + ' released', 'success');
+          setTimeout(loadPorts, 400);
+        });
+      });
+      $$('#ports-list [data-stop]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          confirmAction({
+            title: 'Stop the devtrack dashboard?',
+            text: 'Port :' + btn.dataset.port + ' is the port this dashboard runs on. ' +
+              'Stopping it shuts down devtrack — this page will stop responding and you\'ll need to relaunch it from your terminal.',
+            confirmLabel: 'Stop dashboard',
+            onConfirm: async () => {
+              try { await api('POST', '/api/ports/kill', { pid: parseInt(btn.dataset.stop, 10) }); } catch { return; }
+              toast('Stopping devtrack…', 'success');
+            },
+          });
         });
       });
     }
