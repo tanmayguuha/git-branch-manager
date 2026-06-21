@@ -3,17 +3,41 @@
 // Thin wrapper around the git CLI. Every call is scoped to a repo path.
 
 const { execFile } = require('child_process');
+const path = require('path');
+const { logCommand } = require('./store');
 
 // ASCII unit separator — never appears in commit messages, safe field delimiter.
 const SEP = '\x1f';
 
-function git(repoPath, args, { timeout = 8000 } = {}) {
+// Subcommands that change state — these are worth recording in the action log.
+// devtrack's own read polls (status, log, for-each-ref…) are intentionally skipped.
+const MUTATING = new Set([
+  'push', 'commit', 'merge', 'rebase', 'reset', 'checkout', 'switch',
+  'pull', 'cherry-pick', 'revert', 'tag', 'clean',
+]);
+function isMutating(args) {
+  if (args[0] === 'branch') return args.some((a) => /^-[dDm]$/.test(a));
+  if (args[0] === 'stash') return ['drop', 'apply', 'pop', 'clear', 'push', 'save'].includes(args[1]);
+  return MUTATING.has(args[0]);
+}
+
+function git(repoPath, args, { timeout = 8000, now = Date.now() } = {}) {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
       ['-C', repoPath, ...args],
       { timeout, maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
+        if (isMutating(args)) {
+          logCommand({
+            repo: path.basename(repoPath),
+            repoPath,
+            command: 'git ' + args.join(' '),
+            success: !err,
+            error: err ? (stderr || err.message || '').toString().trim().split('\n')[0] : null,
+            time: now,
+          });
+        }
         if (err) {
           err.stderr = (stderr || '').toString();
           return reject(err);
@@ -157,6 +181,44 @@ async function listStashes(repoPath) {
     });
 }
 
+// Commits authored by `author` since `sinceISO`, for the standup helper.
+// Looks across all local branches (--all) so work on any branch is captured.
+async function commitsSince(repoPath, sinceISO, author) {
+  const args = [
+    'log', '--all', '--no-merges',
+    `--since=${sinceISO}`,
+    `--pretty=format:%h${SEP}%s${SEP}%cI${SEP}%an${SEP}%D`,
+  ];
+  if (author) args.push(`--author=${author}`);
+  const out = await git(repoPath, args);
+  const seen = new Set();
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [hash, subject, iso, an, refs] = l.split(SEP);
+      return { hash, subject, iso, author: an, refs: (refs || '').trim() };
+    })
+    // --all can surface the same commit on multiple refs; de-dupe by hash.
+    .filter((c) => (seen.has(c.hash) ? false : seen.add(c.hash)));
+}
+
+// Cheap working-tree summary for the multi-repo "uncommitted changes" view.
+async function quickStatus(repoPath) {
+  const current = (await git(repoPath, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim();
+  const lines = (await git(repoPath, ['status', '--porcelain'])).split('\n').filter(Boolean);
+  let modified = 0, staged = 0, untracked = 0;
+  for (const line of lines) {
+    const x = line[0], y = line[1];
+    if (x === '?' && y === '?') untracked++;
+    else {
+      if (x !== ' ' && x !== '?') staged++;
+      if (y !== ' ' && y !== '?') modified++;
+    }
+  }
+  return { current, modified, staged, untracked, dirty: lines.length > 0 };
+}
+
 const stashDrop = (p, i) => git(p, ['stash', 'drop', `stash@{${i}}`]);
 const stashApply = (p, i) => git(p, ['stash', 'apply', `stash@{${i}}`]);
 const stashPop = (p, i) => git(p, ['stash', 'pop', `stash@{${i}}`]);
@@ -167,6 +229,8 @@ module.exports = {
   repoInfo,
   listBranches,
   deleteBranches,
+  commitsSince,
+  quickStatus,
   listStashes,
   stashDrop,
   stashApply,

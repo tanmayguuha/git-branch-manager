@@ -20,6 +20,7 @@
       --red: #f85149;
       --purple: #bc8cff;
       --sidebar-w: 60px;
+      --sidebar-expanded: 220px;
       --header-h: 60px;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -48,22 +49,30 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding-top: 14px;
+      align-items: stretch;
+      padding: 14px 10px 0;
       gap: 6px;
       z-index: 40;
+      overflow: hidden;
+      transition: width .2s ease, box-shadow .2s ease;
+    }
+    .sidebar:hover {
+      width: var(--sidebar-expanded);
+      box-shadow: 6px 0 28px rgba(0,0,0,0.45);
     }
     .sidebar .logo {
-      width: 34px; height: 34px;
+      width: 34px; height: 34px; flex-shrink: 0;
       border-radius: 8px;
       background: linear-gradient(135deg, var(--accent), var(--purple));
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; color: #0d1117; font-size: 16px;
-      margin-bottom: 12px;
+      margin: 0 0 12px 3px;
     }
     .nav-btn {
-      width: 40px; height: 40px;
-      display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 40px;
+      display: flex; align-items: center; justify-content: flex-start;
+      gap: 14px;
+      padding: 0 11px;
       border-radius: 8px;
       background: transparent;
       border: none;
@@ -77,14 +86,15 @@
       content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px;
       width: 3px; border-radius: 3px; background: var(--accent);
     }
-    .nav-btn svg { width: 20px; height: 20px; }
+    .nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
     .nav-btn .tip {
-      position: absolute; left: 48px; white-space: nowrap;
-      background: #000; color: var(--text); padding: 4px 8px; border-radius: 6px;
-      font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .12s;
-      border: 1px solid var(--border);
+      white-space: nowrap;
+      font-size: 13px; font-weight: 500;
+      color: inherit;
+      opacity: 0;
+      transition: opacity .15s ease;
     }
-    .nav-btn:hover .tip { opacity: 1; }
+    .sidebar:hover .nav-btn .tip { opacity: 1; }
 
     .header {
       position: fixed;
@@ -394,6 +404,79 @@
     .toast.error .t-ico { color: var(--red); }
     .toast.info .t-ico { color: var(--accent); }
 
+    /* ---------- Segmented control ---------- */
+    .segmented { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+    .segmented button {
+      background: transparent; border: none; color: var(--muted);
+      padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; transition: .15s;
+    }
+    .segmented button.active { background: rgba(88,166,255,0.15); color: var(--accent); }
+    .segmented button:hover:not(.active) { color: var(--text); }
+
+    /* ---------- Textarea / form fields ---------- */
+    .textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6;
+      font-family: var(--mono); resize: vertical; min-height: 70px;
+    }
+    .textarea:focus { outline: none; border-color: var(--accent); }
+    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+    .field { margin-bottom: 14px; }
+    .input.full { width: 100%; min-width: 0; }
+    select.input { cursor: pointer; }
+
+    /* ---------- Code output block ---------- */
+    .output-block {
+      position: relative; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; margin-top: 4px;
+    }
+    .output-block pre {
+      font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text);
+      white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow-y: auto;
+    }
+    .output-block .copy-float { position: absolute; top: 12px; right: 12px; }
+
+    /* ---------- Repo status / standup cards ---------- */
+    .repo-block {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+    }
+    .repo-block .rb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .repo-block .rb-head .name { font-weight: 600; }
+    .repo-block .rb-head .path { color: var(--muted); font-size: 11.5px; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .repo-block .rb-head .branch { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-left: auto; flex-shrink: 0; }
+    .commit-line { display: flex; gap: 10px; padding: 5px 0; font-size: 13px; align-items: baseline; }
+    .commit-line .h { font-family: var(--mono); color: var(--amber); font-size: 12px; flex-shrink: 0; }
+    .commit-line .s { flex: 1; }
+    .commit-line .t { color: var(--muted); font-size: 11px; flex-shrink: 0; }
+
+    /* ---------- Port rows ---------- */
+    .port-row {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
+    }
+    .port-row .port-no {
+      font-family: var(--mono); font-weight: 600; font-size: 13px; color: var(--green);
+      background: rgba(63,185,80,0.12); border: 1px solid rgba(63,185,80,0.3);
+      padding: 4px 10px; border-radius: 7px; flex-shrink: 0;
+    }
+    .port-row .proc { flex: 1; min-width: 0; }
+    .port-row .proc .pname { font-weight: 600; font-family: var(--mono); font-size: 13px; }
+    .port-row .proc .ppid { color: var(--muted); font-size: 12px; }
+
+    /* ---------- Activity log ---------- */
+    .log-row { display: flex; gap: 12px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+    .log-row:last-child { border-bottom: none; }
+    .log-row .lt { color: var(--muted); font-size: 11.5px; width: 130px; flex-shrink: 0; }
+    .log-row .lc { font-family: var(--mono); font-size: 12.5px; flex: 1; word-break: break-all; }
+    .log-row .lr { font-size: 11px; flex-shrink: 0; }
+    .log-row .lr.ok { color: var(--green); }
+    .log-row .lr.fail { color: var(--red); }
+
+    .note-badge { display: inline-flex; margin-left: 6px; color: var(--amber); vertical-align: middle; }
+    .note-badge svg { width: 13px; height: 13px; }
+
     /* ---------- Responsive ---------- */
     @media (max-width: 900px) {
       .stat-grid { grid-template-columns: repeat(2, 1fr); }
@@ -419,6 +502,30 @@
     <button class="nav-btn" data-section="stashes" aria-label="Stashes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
       <span class="tip">Stashes</span>
+    </button>
+    <button class="nav-btn" data-section="status" aria-label="Uncommitted">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-4"/><circle cx="12" cy="14" r="4"/><path d="M5 5l2 2M19 5l-2 2"/></svg>
+      <span class="tip">Uncommitted changes</span>
+    </button>
+    <button class="nav-btn" data-section="standup" aria-label="Standup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h18M3 19h12"/><circle cx="20" cy="19" r="2"/></svg>
+      <span class="tip">Standup</span>
+    </button>
+    <button class="nav-btn" data-section="notes" aria-label="Notes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span class="tip">Branch notes</span>
+    </button>
+    <button class="nav-btn" data-section="templates" aria-label="Templates">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
+      <span class="tip">PR / commit templates</span>
+    </button>
+    <button class="nav-btn" data-section="ports" aria-label="Ports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>
+      <span class="tip">Port manager</span>
+    </button>
+    <button class="nav-btn" data-section="commands" aria-label="Activity log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
+      <span class="tip">Activity log</span>
     </button>
   </nav>
 
@@ -513,6 +620,140 @@
 
       <div id="stash-list"></div>
     </section>
+
+    <!-- ============ UNCOMMITTED CHANGES ============ -->
+    <section class="section" id="status">
+      <h2 class="title">Uncommitted changes</h2>
+      <p class="subtitle">Every repo with a dirty working tree, at a glance — no cd-ing required.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="dirty-scan-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+          Scan all repos
+        </button>
+        <span class="grow"></span>
+        <span class="stat-chip" id="dirty-summary" style="color:var(--muted);font-size:13px;"></span>
+      </div>
+      <div id="dirty-list"><div class="empty"><div class="big">Nothing scanned yet</div>Click “Scan all repos” to find uncommitted work across your projects.</div></div>
+    </section>
+
+    <!-- ============ STANDUP ============ -->
+    <section class="section" id="standup">
+      <h2 class="title">Daily standup</h2>
+      <p class="subtitle">Your recent commits across every repo, formatted for standup in one click.</p>
+      <div class="toolbar">
+        <div class="segmented" id="standup-range">
+          <button data-range="yesterday" class="active">Yesterday</button>
+          <button data-range="today">Today</button>
+          <button data-range="week">This week</button>
+        </div>
+        <input class="input" id="standup-author" placeholder="author (blank = your git user)" />
+        <button class="btn primary" id="standup-go">Generate</button>
+        <span class="grow"></span>
+        <button class="btn" id="standup-copy" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copy as markdown
+        </button>
+      </div>
+      <div id="standup-list"><div class="empty"><div class="big">No summary yet</div>Pick a range and hit Generate.</div></div>
+    </section>
+
+    <!-- ============ BRANCH NOTES ============ -->
+    <section class="section" id="notes">
+      <h2 class="title">Branch notes</h2>
+      <p class="subtitle">Stick a note to any branch — what you were doing, a ticket, a PR link.</p>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="field">
+          <label class="field-label">Branch</label>
+          <select class="input full" id="note-branch"></select>
+        </div>
+        <div class="field">
+          <label class="field-label">Note</label>
+          <textarea class="textarea" id="note-text" placeholder="e.g. waiting on review — PR #421, blocked by the auth migration"></textarea>
+        </div>
+        <button class="btn primary" id="note-save">Save note</button>
+      </div>
+      <div class="card-head"><h3>Saved notes</h3></div>
+      <div id="notes-list"></div>
+    </section>
+
+    <!-- ============ TEMPLATES ============ -->
+    <section class="section" id="templates">
+      <h2 class="title">PR / commit templates</h2>
+      <p class="subtitle">Fill the blanks, copy a clean PR description or commit message.</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="field">
+            <label class="field-label">Type</label>
+            <div class="segmented" id="tpl-type">
+              <button data-type="pr" class="active">Pull request</button>
+              <button data-type="commit">Commit</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Change type</label>
+            <select class="input full" id="tpl-kind">
+              <option value="feat">feat — a new feature</option>
+              <option value="fix">fix — a bug fix</option>
+              <option value="refactor">refactor — code change, no behaviour change</option>
+              <option value="docs">docs — documentation only</option>
+              <option value="test">test — adding/fixing tests</option>
+              <option value="chore">chore — tooling / deps / housekeeping</option>
+              <option value="perf">perf — performance improvement</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Ticket / issue (optional)</label>
+            <input class="input full" id="tpl-ticket" placeholder="JIRA-123, #45…" />
+          </div>
+          <div class="field">
+            <label class="field-label">Scope (optional)</label>
+            <input class="input full" id="tpl-scope" placeholder="auth, api, ui…" />
+          </div>
+          <div class="field">
+            <label class="field-label">Summary</label>
+            <input class="input full" id="tpl-summary" placeholder="short, imperative — add password reset flow" />
+          </div>
+          <div class="field" id="tpl-details-field">
+            <label class="field-label">Details (one bullet per line)</label>
+            <textarea class="textarea" id="tpl-details" placeholder="what changed&#10;why it changed&#10;anything reviewers should know"></textarea>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Preview</h3><span class="hint" id="tpl-branch-hint"></span></div>
+          <div class="output-block">
+            <button class="btn icon-btn copy-float" id="tpl-copy" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+            <pre id="tpl-output"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PORTS ============ -->
+    <section class="section" id="ports">
+      <h2 class="title">Port manager</h2>
+      <p class="subtitle">See what's holding your common dev ports, and free them up.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="ports-scan-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+          Refresh
+        </button>
+        <span class="grow"></span>
+        <span class="stat-chip" id="ports-summary" style="color:var(--muted);font-size:13px;"></span>
+      </div>
+      <div id="ports-list"></div>
+    </section>
+
+    <!-- ============ ACTIVITY LOG ============ -->
+    <section class="section" id="commands">
+      <h2 class="title">Activity log</h2>
+      <p class="subtitle">Git actions devtrack has run on your behalf — deletes, stashes, pushes.</p>
+      <div class="toolbar">
+        <button class="btn" id="commands-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Refresh</button>
+        <span class="grow"></span>
+        <input class="input" id="commands-filter" placeholder="filter…" />
+      </div>
+      <div class="card" id="commands-list"></div>
+    </section>
   </main>
 
   <!-- Floating action bar -->
@@ -562,6 +803,8 @@
     // ---------- Global state ----------
     let REPO = null;          // { repoPath, name }
     let branchData = null;    // { local, remote, current }
+    let notesCache = null;    // map: branch -> note text (current repo)
+    let standupData = null;   // last generated standup payload
     const selected = new Set();
     let inflight = 0;
 
@@ -624,16 +867,38 @@
     const loadingHTML = (txt) => '<div class="loading"><span class="spinner lg"></span>' + (txt || 'Loading…') + '</div>';
 
     // ---------- Navigation ----------
-    const loaded = { branches: false, stashes: false };
+    // Loaders run the first time a section is opened. Repo-dependent ones are
+    // reset on project switch so they reload against the new repo.
+    const loaded = {};
+    function sectionLoader(sec) {
+      return ({
+        branches: loadBranches,
+        stashes: loadStashes,
+        status: initStatus,
+        standup: initStandup,
+        notes: loadNotes,
+        templates: initTemplates,
+        ports: loadPorts,
+        commands: loadCommands,
+      })[sec];
+    }
+    function openSection(sec) {
+      $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.section === sec));
+      $$('.section').forEach((s) => s.classList.toggle('active', s.id === sec));
+      const loader = sectionLoader(sec);
+      if (loader && !loaded[sec]) { loaded[sec] = true; loader(); }
+    }
     $$('.nav-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const sec = btn.dataset.section;
-        $$('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        $$('.section').forEach((s) => s.classList.toggle('active', s.id === sec));
-        if (sec === 'branches' && !loaded.branches) loadBranches();
-        if (sec === 'stashes' && !loaded.stashes) loadStashes();
-      });
+      btn.addEventListener('click', () => openSection(btn.dataset.section));
     });
+
+    // ---------- Clipboard helper ----------
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(
+        () => toast('Copied to clipboard', 'success'),
+        () => toast('Copy failed', 'error')
+      );
+    }
 
     // ---------- Copy buttons ----------
     $$('[data-copy]').forEach((btn) => {
@@ -726,11 +991,14 @@
       $('#branch-list').innerHTML = loadingHTML('Loading branches…');
       $('#branch-results').style.display = 'none';
 
-      // Repo info + branches in parallel.
-      const [info, branches] = await Promise.all([
+      // Repo info + branches + notes in parallel.
+      const [info, branches, notesResp] = await Promise.all([
         api('POST', '/api/repo/info', { repoPath: REPO.repoPath }).catch(() => null),
-        api('POST', '/api/branches', { repoPath: REPO.repoPath }).catch(() => null)
+        api('POST', '/api/branches', { repoPath: REPO.repoPath }).catch(() => null),
+        api('POST', '/api/notes', { repoPath: REPO.repoPath }).catch(() => ({ notes: [] }))
       ]);
+      notesCache = {};
+      (notesResp.notes || []).forEach((n) => { notesCache[n.branch] = n.text; });
 
       if (info) {
         const ab = [];
@@ -782,7 +1050,9 @@
           const disabled = b.current ? 'disabled title="current branch"' : '';
           return '<tr>' +
             '<td><input type="checkbox" class="checkbox row-check" data-key="' + esc(key) + '" ' + checked + ' ' + disabled + '></td>' +
-            '<td><span class="branch-name">' + (b.current ? '<span class="star">★</span>' : '') + esc(b.name) + '</span></td>' +
+            '<td><span class="branch-name">' + (b.current ? '<span class="star">★</span>' : '') + esc(b.name) +
+              (notesCache && notesCache[b.name] ? '<span class="note-badge" title="' + esc(notesCache[b.name]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 2v6h6"/></svg></span>' : '') +
+              '</span></td>' +
             '<td><span class="badge ' + b.type + '">' + (b.type === 'local' ? 'Local' : 'Remote') + '</span></td>' +
             '<td>' + (b.merged ? '<span class="badge merged">merged</span>' : '') + '</td>' +
             '<td class="hide-sm commit-msg">' + esc(truncate(b.commit, 50)) + '</td>' +
@@ -952,6 +1222,294 @@
     });
 
     // ============================================================
+    // UNCOMMITTED CHANGES OVERVIEW
+    // ============================================================
+    function initStatus() {
+      $('#dirty-scan-btn').addEventListener('click', scanDirty);
+    }
+    async function scanDirty() {
+      $('#dirty-list').innerHTML = loadingHTML('Scanning all repositories…');
+      $('#dirty-summary').textContent = '';
+      let data;
+      try { data = await api('GET', '/api/dirty'); } catch {
+        $('#dirty-list').innerHTML = '<div class="empty"><div class="big">Scan failed</div></div>';
+        return;
+      }
+      const repos = (data.repos || []).sort((a, b) =>
+        (b.staged + b.modified + b.untracked) - (a.staged + a.modified + a.untracked));
+      if (!repos.length) {
+        $('#dirty-list').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg><div class="big">All clean</div>No uncommitted changes in any repo.</div>';
+        return;
+      }
+      $('#dirty-summary').innerHTML = '<b style="color:var(--text);">' + repos.length + '</b> repo' + (repos.length === 1 ? '' : 's') + ' with changes';
+      $('#dirty-list').innerHTML = repos.map((r) =>
+        '<div class="repo-block"><div class="rb-head">' +
+        '<span class="name">' + esc(r.name) + '</span>' +
+        '<span class="path">' + esc(truncate(r.path, 48)) + '</span>' +
+        '<span class="branch">' + esc(r.current) + '</span></div>' +
+        '<div class="statusbar" style="margin:0;">' +
+        '<span class="stat-chip">staged <b>' + r.staged + '</b></span>' +
+        '<span class="stat-chip">modified <b>' + r.modified + '</b></span>' +
+        '<span class="stat-chip">untracked <b>' + r.untracked + '</b></span></div></div>'
+      ).join('');
+    }
+
+    // ============================================================
+    // DAILY STANDUP
+    // ============================================================
+    function initStandup() {
+      let range = 'yesterday';
+      $$('#standup-range button').forEach((b) => {
+        b.addEventListener('click', () => {
+          range = b.dataset.range;
+          $$('#standup-range button').forEach((x) => x.classList.toggle('active', x === b));
+        });
+      });
+      $('#standup-go').addEventListener('click', () => generateStandup(range));
+      $('#standup-copy').addEventListener('click', () => copyText(standupMarkdown()));
+    }
+    async function generateStandup(range) {
+      $('#standup-list').innerHTML = loadingHTML('Gathering commits…');
+      $('#standup-copy').disabled = true;
+      let data;
+      try {
+        data = await api('POST', '/api/standup', {
+          range,
+          author: $('#standup-author').value.trim(),
+          repoPath: REPO.repoPath,
+        });
+      } catch {
+        $('#standup-list').innerHTML = '<div class="empty"><div class="big">Could not build standup</div></div>';
+        return;
+      }
+      standupData = data;
+      const repos = data.repos || [];
+      const total = repos.reduce((a, r) => a + r.commits.length, 0);
+      if (!total) {
+        $('#standup-list').innerHTML = '<div class="empty"><div class="big">No commits ' + esc(rangeLabel(range)) + '</div>' +
+          (data.author ? 'Nothing by <b>' + esc(data.author) + '</b> in that window.' : 'No commits in that window.') + '</div>';
+        return;
+      }
+      $('#standup-copy').disabled = false;
+      $('#standup-list').innerHTML =
+        '<p class="subtitle">' + total + ' commit' + (total === 1 ? '' : 's') + ' across ' + repos.length +
+        ' repo' + (repos.length === 1 ? '' : 's') + (data.author ? ' by ' + esc(data.author) : '') + '</p>' +
+        repos.map((r) =>
+          '<div class="repo-block"><div class="rb-head"><span class="name">' + esc(r.name) + '</span>' +
+          '<span class="path">' + esc(truncate(r.path, 46)) + '</span></div>' +
+          r.commits.map((c) =>
+            '<div class="commit-line"><span class="h">' + esc(c.hash) + '</span>' +
+            '<span class="s">' + esc(c.subject) + '</span>' +
+            '<span class="t">' + esc(shortTime(c.iso)) + '</span></div>'
+          ).join('') + '</div>'
+        ).join('');
+    }
+    function rangeLabel(r) { return r === 'today' ? 'today' : r === 'week' ? 'this week' : 'yesterday'; }
+    function shortTime(iso) {
+      try { const d = new Date(iso); return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+      catch { return ''; }
+    }
+    function standupMarkdown() {
+      if (!standupData) return '';
+      const lines = ['## Standup — ' + rangeLabel(standupData.range), ''];
+      for (const r of standupData.repos) {
+        lines.push('### ' + r.name);
+        for (const c of r.commits) lines.push('- ' + c.subject + ' (`' + c.hash + '`)');
+        lines.push('');
+      }
+      return lines.join('\n').trim();
+    }
+
+    // ============================================================
+    // BRANCH NOTES
+    // ============================================================
+    async function loadNotes() {
+      $('#notes-list').innerHTML = loadingHTML('Loading notes…');
+      const [branches, notesResp] = await Promise.all([
+        api('POST', '/api/branches', { repoPath: REPO.repoPath }).catch(() => null),
+        api('POST', '/api/notes', { repoPath: REPO.repoPath }).catch(() => ({ notes: [] })),
+      ]);
+      // Populate branch dropdown from local branches.
+      const locals = (branches && branches.local) || [];
+      $('#note-branch').innerHTML = locals.length
+        ? locals.map((b) => '<option value="' + esc(b.name) + '">' + esc(b.name) + (b.current ? ' (current)' : '') + '</option>').join('')
+        : '<option value="">no local branches</option>';
+
+      notesCache = {};
+      (notesResp.notes || []).forEach((n) => { notesCache[n.branch] = n.text; });
+      syncNoteEditor();
+      renderNotesList(notesResp.notes || []);
+    }
+    function syncNoteEditor() {
+      const b = $('#note-branch').value;
+      $('#note-text').value = (notesCache && notesCache[b]) || '';
+    }
+    function renderNotesList(notes) {
+      if (!notes.length) {
+        $('#notes-list').innerHTML = '<div class="empty"><div class="big">No notes yet</div>Pick a branch above and jot something down.</div>';
+        return;
+      }
+      $('#notes-list').innerHTML = notes.map((n) =>
+        '<div class="repo-block"><div class="rb-head">' +
+        '<span class="branch-name">' + esc(n.branch) + '</span>' +
+        '<span class="path" style="margin-left:auto;">' + esc(relTime(n.updated)) + '</span>' +
+        '<button class="icon-btn note-del" data-branch="' + esc(n.branch) + '" title="Delete note" style="margin-left:8px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg></button>' +
+        '</div><div style="white-space:pre-wrap;font-size:13px;color:var(--text);">' + esc(n.text) + '</div></div>'
+      ).join('');
+      $$('#notes-list .note-del').forEach((btn) => {
+        btn.addEventListener('click', () => saveNote(btn.dataset.branch, ''));
+      });
+    }
+    function relTime(ts) {
+      if (!ts) return '';
+      const s = Math.round((Date.now() - ts) / 1000);
+      if (s < 60) return 'just now';
+      if (s < 3600) return Math.floor(s / 60) + 'm ago';
+      if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+      return Math.floor(s / 86400) + 'd ago';
+    }
+    async function saveNote(branch, text) {
+      try { await api('POST', '/api/notes/save', { repoPath: REPO.repoPath, branch, text }); } catch { return; }
+      toast(text ? 'Note saved' : 'Note deleted', 'success');
+      loadNotes();
+    }
+    $('#note-branch').addEventListener('change', syncNoteEditor);
+    $('#note-save').addEventListener('click', () => {
+      const b = $('#note-branch').value;
+      if (!b) { toast('No branch selected', 'info'); return; }
+      saveNote(b, $('#note-text').value);
+    });
+
+    // ============================================================
+    // PR / COMMIT TEMPLATES
+    // ============================================================
+    function initTemplates() {
+      let type = 'pr';
+      $$('#tpl-type button').forEach((b) => {
+        b.addEventListener('click', () => {
+          type = b.dataset.type;
+          $$('#tpl-type button').forEach((x) => x.classList.toggle('active', x === b));
+          $('#tpl-details-field').querySelector('.field-label').textContent =
+            type === 'pr' ? 'Details (one bullet per line)' : 'Body (one line per paragraph)';
+          render();
+        });
+      });
+      ['tpl-kind', 'tpl-ticket', 'tpl-scope', 'tpl-summary', 'tpl-details'].forEach((id) => {
+        $('#' + id).addEventListener('input', render);
+      });
+      $('#tpl-copy').addEventListener('click', () => copyText($('#tpl-output').textContent));
+
+      function render() {
+        const kind = $('#tpl-kind').value;
+        const scope = $('#tpl-scope').value.trim();
+        const ticket = $('#tpl-ticket').value.trim();
+        const summary = $('#tpl-summary').value.trim() || 'short summary of the change';
+        const details = $('#tpl-details').value.split('\n').map((l) => l.trim()).filter(Boolean);
+        const head = kind + (scope ? '(' + scope + ')' : '') + ': ' + summary;
+        let out;
+        if (type === 'commit') {
+          out = head;
+          if (details.length) out += '\n\n' + details.map((d) => '- ' + d).join('\n');
+          if (ticket) out += '\n\nRefs: ' + ticket;
+        } else {
+          out = '## ' + head + '\n\n';
+          out += '### What\n' + (details.length ? details.map((d) => '- ' + d).join('\n') : '- ' + summary) + '\n\n';
+          out += '### Why\n- \n\n';
+          out += '### Testing\n- [ ] manually verified\n- [ ] tests added / updated\n';
+          if (ticket) out += '\nCloses ' + ticket + '\n';
+          if (REPO && branchData && branchData.current) out += '\n_Branch: `' + branchData.current + '`_\n';
+        }
+        $('#tpl-output').textContent = out;
+      }
+      // Pull the current branch in for the PR footer, if we have it.
+      api('POST', '/api/repo/info', { repoPath: REPO.repoPath })
+        .then((info) => { $('#tpl-branch-hint').textContent = info && info.current ? 'on ' + info.current : ''; })
+        .catch(() => {});
+      render();
+    }
+
+    // ============================================================
+    // PORT MANAGER
+    // ============================================================
+    function initPortsControls() {
+      $('#ports-scan-btn').addEventListener('click', loadPorts);
+    }
+    async function loadPorts() {
+      $('#ports-list').innerHTML = loadingHTML('Checking ports…');
+      $('#ports-summary').textContent = '';
+      let data;
+      try { data = await api('GET', '/api/ports'); } catch {
+        $('#ports-list').innerHTML = '<div class="empty"><div class="big">Could not read ports</div></div>';
+        return;
+      }
+      const ports = data.ports || [];
+      if (!ports.length) {
+        $('#ports-list').innerHTML = '<div class="empty"><div class="big">No common dev ports in use</div>Nothing listening on the usual ports (3000, 5173, 8080…).</div>';
+        return;
+      }
+      $('#ports-summary').innerHTML = '<b style="color:var(--text);">' + ports.length + '</b> port' + (ports.length === 1 ? '' : 's') + ' in use';
+      $('#ports-list').innerHTML = ports.map((p) =>
+        '<div class="port-row"><span class="port-no">:' + p.port + '</span>' +
+        '<div class="proc"><div class="pname">' + esc(p.process || 'unknown') + '</div>' +
+        '<div class="ppid">' + (p.pid ? 'PID ' + p.pid : 'pid unknown') + '</div></div>' +
+        (p.pid ? '<button class="btn danger" data-kill="' + p.pid + '" data-port="' + p.port + '">Kill</button>' : '') +
+        '</div>'
+      ).join('');
+      $$('#ports-list [data-kill]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try { await api('POST', '/api/ports/kill', { pid: parseInt(btn.dataset.kill, 10) }); } catch { return; }
+          toast('Killed process on :' + btn.dataset.port, 'success');
+          setTimeout(loadPorts, 400);
+        });
+      });
+    }
+
+    // ============================================================
+    // ACTIVITY LOG
+    // ============================================================
+    let commandsCache = [];
+    function initCommandsControls() {
+      $('#commands-refresh').addEventListener('click', loadCommands);
+      $('#commands-filter').addEventListener('input', renderCommands);
+    }
+    async function loadCommands() {
+      $('#commands-list').innerHTML = loadingHTML('Loading log…');
+      let data;
+      try { data = await api('GET', '/api/commands'); } catch {
+        $('#commands-list').innerHTML = '<div class="empty"><div class="big">Could not load log</div></div>';
+        return;
+      }
+      commandsCache = data.commands || [];
+      renderCommands();
+    }
+    function renderCommands() {
+      const filter = $('#commands-filter').value.trim().toLowerCase();
+      let rows = commandsCache;
+      if (filter) rows = rows.filter((c) => (c.command + ' ' + c.repo).toLowerCase().includes(filter));
+      if (!rows.length) {
+        $('#commands-list').innerHTML = '<div class="empty"><div class="big">' +
+          (commandsCache.length ? 'Nothing matches the filter' : 'No actions logged yet') + '</div>' +
+          (commandsCache.length ? '' : 'Delete a branch or manage a stash and it shows up here.') + '</div>';
+        return;
+      }
+      $('#commands-list').innerHTML = rows.map((c) =>
+        '<div class="log-row">' +
+        '<span class="lt">' + esc(fmtStamp(c.time)) + '</span>' +
+        '<span class="lc">' + esc(c.command) + ' <span style="color:var(--muted);">· ' + esc(c.repo) + '</span></span>' +
+        '<span class="lr ' + (c.success ? 'ok' : 'fail') + '" title="' + esc(c.error || '') + '">' + (c.success ? '✔' : '✘') + '</span>' +
+        '</div>'
+      ).join('');
+    }
+    function fmtStamp(ts) {
+      try { return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+      catch { return ''; }
+    }
+
+    // Wire the always-present controls for the button-driven sections once.
+    initPortsControls();
+    initCommandsControls();
+
+    // ============================================================
     // PROJECT SWITCHER DRAWER
     // ============================================================
     function openDrawer() {
@@ -1000,15 +1558,15 @@
       setHeader();
       closeDrawer();
       toast('Switched to ' + repo.name, 'success');
-      // Reset & reload the git-backed sections.
-      loaded.branches = false;
-      loaded.stashes = false;
+      // Reset the repo-backed sections so they reload against the new repo.
+      // (standup scans all repos, so it doesn't need resetting.)
+      ['branches', 'stashes', 'notes'].forEach((s) => { loaded[s] = false; });
       branchData = null;
+      notesCache = null;
       selected.clear();
       updateFloatBar();
       const active = $('.section.active').id;
-      if (active === 'branches') loadBranches();
-      else if (active === 'stashes') loadStashes();
+      if (sectionLoader(active) && !loaded[active]) { loaded[active] = true; sectionLoader(active)(); }
     }
 
     // ---------- Header ----------

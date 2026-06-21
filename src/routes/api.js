@@ -6,9 +6,45 @@ const os = require('os');
 const { execSync } = require('child_process');
 
 const { readPings, sessionsFor } = require('../tracker');
+const store = require('../store');
+const system = require('../system');
 const git = require('../git');
 
 const router = express.Router();
+
+// Finds git repos under the home directory (max depth 4). Shared by the
+// project switcher, standup helper and the uncommitted-changes overview.
+function scanRepos() {
+  try {
+    return execSync(`find ${os.homedir()} -maxdepth 4 -name ".git" -type d 2>/dev/null`, {
+      timeout: 8000,
+      maxBuffer: 10 * 1024 * 1024,
+    })
+      .toString()
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((p) => p.replace(/\/\.git$/, ''))
+      .map((p) => ({ name: path.basename(p), path: p }));
+  } catch {
+    return [];
+  }
+}
+
+// Run an async fn over items with limited concurrency (keeps multi-repo git
+// scans from spawning dozens of processes at once).
+async function mapLimit(items, limit, fn) {
+  const out = [];
+  let i = 0;
+  async function worker() {
+    while (i < items.length) {
+      const idx = i++;
+      out[idx] = await fn(items[idx], idx);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
 
 // The repo devtrack was launched from. Mutable so the UI can switch projects.
 let activeRepo = process.env.DEVTRACK_CWD || process.cwd();
@@ -24,21 +60,7 @@ router.get('/current-repo', (req, res) => {
 
 // Scans home directory for git repos (max depth 4).
 router.get('/scan-repos', (req, res) => {
-  try {
-    const result = execSync(
-      `find ${os.homedir()} -maxdepth 4 -name ".git" -type d 2>/dev/null`,
-      { timeout: 8000, maxBuffer: 10 * 1024 * 1024 }
-    )
-      .toString()
-      .trim()
-      .split('\n')
-      .filter(Boolean)
-      .map((p) => p.replace(/\/\.git$/, ''))
-      .map((p) => ({ name: path.basename(p), path: p }));
-    res.json(result);
-  } catch {
-    res.json([]);
-  }
+  res.json(scanRepos());
 });
 
 // Switch active repo (stored in memory for this server process).
@@ -179,6 +201,110 @@ router.post('/stashes/drop-all', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: (err.stderr || err.message || 'git error').trim() });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Standup helper — commits across all repos within a time window
+// ---------------------------------------------------------------------------
+
+router.post('/standup', async (req, res) => {
+  const { range = 'yesterday', author, repoPath } = req.body || {};
+
+  // Resolve the time window into a git --since string.
+  const now = new Date();
+  let since;
+  if (range === 'today') {
+    since = new Date(now); since.setHours(0, 0, 0, 0);
+  } else if (range === 'week') {
+    since = new Date(now.getTime() - 7 * DAY);
+  } else { // yesterday → since the start of yesterday
+    since = new Date(now); since.setDate(now.getDate() - 1); since.setHours(0, 0, 0, 0);
+  }
+  const sinceISO = since.toISOString();
+
+  // Default the author to the active repo's configured git user.
+  let who = author;
+  if (!who) {
+    try { who = (await git.git(repoPath || activeRepo, ['config', 'user.name'])).trim(); } catch { who = ''; }
+  }
+
+  const repos = scanRepos();
+  const results = await mapLimit(repos, 6, async (r) => {
+    try {
+      const commits = await git.commitsSince(r.path, sinceISO, who);
+      return commits.length ? { name: r.name, path: r.path, commits } : null;
+    } catch {
+      return null;
+    }
+  });
+
+  res.json({
+    range,
+    author: who,
+    since: sinceISO,
+    repos: results.filter(Boolean),
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Uncommitted-changes overview — dirty working trees across all repos
+// ---------------------------------------------------------------------------
+
+router.get('/dirty', async (req, res) => {
+  const repos = scanRepos();
+  const results = await mapLimit(repos, 6, async (r) => {
+    try {
+      const s = await git.quickStatus(r.path);
+      return s.dirty ? { name: r.name, path: r.path, ...s } : null;
+    } catch {
+      return null;
+    }
+  });
+  res.json({ repos: results.filter(Boolean) });
+});
+
+// ---------------------------------------------------------------------------
+// Per-branch notes
+// ---------------------------------------------------------------------------
+
+router.post('/notes', (req, res) => {
+  res.json({ notes: store.getNotes(pickRepo(req)) });
+});
+
+router.post('/notes/save', (req, res) => {
+  const { branch, text } = req.body || {};
+  if (!branch) return res.status(400).json({ error: 'branch is required' });
+  store.setNote(pickRepo(req), branch, text || '', Date.now());
+  res.json({ ok: true });
+});
+
+// ---------------------------------------------------------------------------
+// Action / command audit log
+// ---------------------------------------------------------------------------
+
+router.get('/commands', (req, res) => {
+  res.json({ commands: store.readCommands() });
+});
+
+// ---------------------------------------------------------------------------
+// Port manager
+// ---------------------------------------------------------------------------
+
+router.get('/ports', async (req, res) => {
+  try {
+    res.json({ ports: await system.listPorts() });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'could not list ports' });
+  }
+});
+
+router.post('/ports/kill', async (req, res) => {
+  try {
+    await system.killPid((req.body || {}).pid);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'could not kill process' });
   }
 });
 
