@@ -558,6 +558,61 @@
     .note-badge { display: inline-flex; margin-left: 6px; color: var(--amber); vertical-align: middle; }
     .note-badge svg { width: 13px; height: 13px; }
 
+    /* ---------- Commit review modal ---------- */
+    #cr-wrap {
+      position: fixed; inset: 0; z-index: 95; display: none;
+      align-items: center; justify-content: center; background: rgba(1,4,9,0.72); padding: 28px;
+    }
+    #cr-wrap.show { display: flex; }
+    .cr-modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 1100px; max-width: 100%; height: 100%; max-height: 860px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65); animation: pop .2s ease;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .cr-head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .cr-branch-badge {
+      font-family: var(--mono); font-weight: 600; font-size: 12px;
+      background: rgba(88,166,255,0.12); color: var(--accent);
+      border: 1px solid rgba(88,166,255,0.3); padding: 4px 10px; border-radius: 6px; flex-shrink: 0;
+      max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cr-titles { flex: 1; min-width: 0; }
+    .cr-title { font-size: 14px; font-weight: 600; }
+    .cr-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .cr-body { flex: 1; display: flex; min-height: 0; }
+    .cr-commit-list {
+      width: 280px; flex-shrink: 0; border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 8px; background: var(--bg);
+    }
+    .cr-commit-item {
+      padding: 10px 10px; border-radius: 7px; cursor: pointer;
+      transition: .12s; margin-bottom: 3px; border: 1px solid transparent;
+    }
+    .cr-commit-item:hover { background: var(--surface); border-color: var(--border); }
+    .cr-commit-item.active { background: rgba(88,166,255,0.1); border-color: rgba(88,166,255,0.3); }
+    .cr-hash { font-family: var(--mono); font-size: 11px; color: var(--amber); }
+    .cr-subject { font-size: 12.5px; font-weight: 500; margin: 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cr-meta { font-size: 11px; color: var(--muted); display: flex; gap: 5px; flex-wrap: wrap; }
+    .badge.pushed { color: var(--green); background: rgba(63,185,80,0.12); border-color: rgba(63,185,80,0.3); }
+    .badge.local-only { color: var(--amber); background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.3); }
+    .cr-diff-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .cr-diff-files {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      padding: 8px 14px; border-bottom: 1px solid var(--border);
+      background: var(--bg); flex-shrink: 0; min-height: 40px;
+    }
+    .cr-file-chip {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 5px; cursor: pointer; transition: .12s; color: var(--muted);
+    }
+    .cr-file-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .cr-diff-main { flex: 1; overflow-y: auto; padding: 14px 16px; }
+
     /* ---------- Responsive ---------- */
     @media (max-width: 900px) {
       .stat-grid { grid-template-columns: repeat(2, 1fr); }
@@ -901,6 +956,33 @@
     </div>
   </div>
 
+  <!-- Commit review modal -->
+  <div id="cr-wrap">
+    <div class="cr-modal">
+      <div class="cr-head">
+        <span class="cr-branch-badge" id="cr-branch-badge"></span>
+        <div class="cr-titles">
+          <div class="cr-title" id="cr-title">Unmerged commits</div>
+          <div class="cr-sub" id="cr-sub"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+          <div class="segmented" id="cr-mode">
+            <button data-mode="hunks" class="active">Changes only</button>
+            <button data-mode="full">Full file</button>
+          </div>
+          <button class="icon-btn" id="cr-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="cr-body">
+        <div class="cr-commit-list" id="cr-commits"></div>
+        <div class="cr-diff-panel">
+          <div class="cr-diff-files" id="cr-files"></div>
+          <div class="cr-diff-main" id="cr-diff"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toasts"></div>
 
   <script>
@@ -1151,7 +1233,7 @@
       $('#branch-list').innerHTML =
         '<table class="dt"><thead><tr>' +
         '<th style="width:30px;"><input type="checkbox" class="checkbox" id="check-all"></th>' +
-        '<th>Branch</th><th>Type</th><th>Status</th><th class="hide-sm">Last commit</th></tr></thead><tbody>' +
+        '<th>Branch</th><th>Type</th><th>Status</th><th class="hide-sm">Last commit</th><th style="width:36px;"></th></tr></thead><tbody>' +
         list.map((b) => {
           const key = branchKey(b);
           const checked = selected.has(key) ? 'checked' : '';
@@ -1164,6 +1246,12 @@
             '<td><span class="badge ' + b.type + '">' + (b.type === 'local' ? 'Local' : 'Remote') + '</span></td>' +
             '<td>' + (b.merged ? '<span class="badge merged">merged</span>' : '') + '</td>' +
             '<td class="hide-sm commit-msg">' + esc(truncate(b.commit, 50)) + '</td>' +
+            '<td style="width:36px;">' +
+              (b.type === 'local' ?
+                '<button class="icon-btn view-commits-btn" data-branch="' + esc(b.name) + '" title="View unmerged commits">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M6 16c0-5 12-3 12-7"/></svg>' +
+                '</button>' : '') +
+            '</td>' +
             '</tr>';
         }).join('') + '</tbody></table>';
 
@@ -1187,6 +1275,9 @@
         });
       }
       syncCheckAll();
+      $$('#branch-list .view-commits-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openCommitReview(btn.dataset.branch));
+      });
     }
 
     function syncCheckAll() {
@@ -1849,6 +1940,142 @@
       catch { return ''; }
     }
 
+    // ============================================================
+    // COMMIT REVIEW MODAL
+    // ============================================================
+    let crBranch = null;
+    let crCommits = [];
+    let crActiveHash = null;
+    let crFull = false;
+
+    function openCrWrap() { $('#cr-wrap').classList.add('show'); }
+    function closeCrWrap() {
+      $('#cr-wrap').classList.remove('show');
+      crBranch = null; crCommits = []; crActiveHash = null;
+    }
+
+    async function openCommitReview(branch) {
+      crBranch = branch;
+      crFull = false;
+      crActiveHash = null;
+      $('#cr-branch-badge').textContent = branch;
+      $('#cr-title').textContent = 'Unmerged commits';
+      $('#cr-sub').textContent = 'Loading…';
+      $('#cr-commits').innerHTML = loadingHTML('Fetching commits…');
+      $('#cr-files').innerHTML = '';
+      $('#cr-diff').innerHTML = '';
+      $$('#cr-mode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === 'hunks'));
+      openCrWrap();
+
+      let data;
+      try {
+        data = await api('POST', '/api/branches/unmerged-commits', { repoPath: REPO.repoPath, branch });
+      } catch {
+        $('#cr-commits').innerHTML = '<div class="empty"><div class="big">Could not load commits</div></div>';
+        return;
+      }
+
+      crCommits = data.commits || [];
+      const base = data.base || 'main';
+
+      if (!crCommits.length) {
+        $('#cr-sub').textContent = 'No commits ahead of ' + base;
+        $('#cr-commits').innerHTML = '<div class="empty" style="padding:24px 12px;"><div class="big">All merged</div>No commits ahead of ' + esc(base) + '.</div>';
+        return;
+      }
+
+      const pushedCount = crCommits.filter((c) => c.pushed).length;
+      const localCount = crCommits.length - pushedCount;
+      const parts = [];
+      if (pushedCount) parts.push(pushedCount + ' pushed');
+      if (localCount) parts.push(localCount + ' local only');
+      $('#cr-sub').textContent = crCommits.length + ' commit' + (crCommits.length === 1 ? '' : 's') +
+        ' ahead of ' + base + (parts.length ? ' · ' + parts.join(', ') : '');
+
+      renderCrCommitList();
+      loadCrDiff(crCommits[0].hash);
+    }
+
+    function renderCrCommitList() {
+      $('#cr-commits').innerHTML = crCommits.map((c) =>
+        '<div class="cr-commit-item' + (c.hash === crActiveHash ? ' active' : '') + '" data-hash="' + esc(c.hash) + '">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+        '<span class="cr-hash">' + esc(c.hash) + '</span>' +
+        '<span class="badge ' + (c.pushed ? 'pushed' : 'local-only') + '">' + (c.pushed ? 'pushed' : 'local only') + '</span>' +
+        '</div>' +
+        '<div class="cr-subject">' + esc(c.subject) + '</div>' +
+        '<div class="cr-meta"><span>' + esc(c.author) + '</span><span>' + esc(c.date) + '</span></div>' +
+        '</div>'
+      ).join('');
+      $$('#cr-commits [data-hash]').forEach((el) => {
+        el.addEventListener('click', () => loadCrDiff(el.dataset.hash));
+      });
+    }
+
+    async function loadCrDiff(hash) {
+      crActiveHash = hash;
+      $$('#cr-commits [data-hash]').forEach((el) => el.classList.toggle('active', el.dataset.hash === hash));
+      $('#cr-files').innerHTML = '';
+      $('#cr-diff').innerHTML = loadingHTML(crFull ? 'Loading full files…' : 'Loading diff…');
+
+      let data;
+      try {
+        data = await api('POST', '/api/commits/show', { repoPath: REPO.repoPath, hash, full: crFull });
+      } catch {
+        $('#cr-diff').innerHTML = '<div class="empty"><div class="big">Could not load this commit</div></div>';
+        return;
+      }
+      if (crActiveHash !== hash) return;
+
+      const files = data.files || [];
+      const sections = splitDiffByFile(data.diff);
+      const byPath = {};
+      sections.forEach((s) => { byPath[s.path] = s; });
+
+      let totalAdd = 0, totalDel = 0;
+      files.forEach((f) => { totalAdd += f.additions || 0; totalDel += f.deletions || 0; });
+
+      $('#cr-files').innerHTML =
+        '<span style="color:var(--muted);font-size:12px;">' + files.length + ' file' + (files.length === 1 ? '' : 's') +
+        ' &nbsp;·&nbsp; <span class="stat-add">+' + totalAdd + '</span> <span class="stat-del">−' + totalDel + '</span></span>' +
+        (files.length ? '<span style="color:var(--border);margin:0 8px;">|</span>' : '') +
+        files.map((f, i) =>
+          '<button class="cr-file-chip" data-fi="' + i + '" title="' + esc(f.path) + '">' +
+          esc(f.path.split('/').pop()) + '</button>'
+        ).join('');
+
+      $$('#cr-files [data-fi]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const block = $('#crb-' + btn.dataset.fi);
+          if (block) block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      $('#cr-diff').innerHTML = files.length
+        ? files.map((f, i) => {
+            const sec = byPath[f.path];
+            const body = sec
+              ? renderDiffLines(sec.lines)
+              : '<div class="dl meta"><span class="c">(binary or mode change)</span></div>';
+            return '<div class="rv-block" id="crb-' + i + '">' +
+              '<div class="rv-fhead"><span>' + esc(f.path) + '</span><span class="fstat">' + fileStat(f) + '</span></div>' +
+              '<div class="diffview">' + body + '</div></div>';
+          }).join('')
+        : '<div class="empty" style="padding:30px;"><div class="big">No file changes</div></div>';
+    }
+
+    $('#cr-mode').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mode]');
+      if (!btn || !crActiveHash) return;
+      const full = btn.dataset.mode === 'full';
+      if (full === crFull) return;
+      crFull = full;
+      $$('#cr-mode button').forEach((b) => b.classList.toggle('active', b === btn));
+      loadCrDiff(crActiveHash);
+    });
+    $('#cr-close').addEventListener('click', closeCrWrap);
+    $('#cr-wrap').addEventListener('click', (e) => { if (e.target === $('#cr-wrap')) closeCrWrap(); });
+
     // Wire the always-present controls for the button-driven sections once.
     initPortsControls();
     initCommandsControls();
@@ -1904,6 +2131,7 @@
       toast('Switched to ' + repo.name, 'success');
       // Reset the repo-backed sections so they reload against the new repo.
       // (standup scans all repos, so it doesn't need resetting.)
+      closeCrWrap();
       ['branches', 'stashes', 'notes'].forEach((s) => { loaded[s] = false; });
       branchData = null;
       notesCache = null;
@@ -1922,7 +2150,8 @@
     // ---------- Keyboard ----------
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if ($('#review-wrap').classList.contains('show')) closeReview();
+        if ($('#cr-wrap').classList.contains('show')) closeCrWrap();
+        else if ($('#review-wrap').classList.contains('show')) closeReview();
         else if ($('#modal-wrap').classList.contains('show')) closeModal();
         else if ($('#drawer').classList.contains('show')) closeDrawer();
       }

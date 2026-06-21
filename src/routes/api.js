@@ -160,6 +160,26 @@ router.post('/branches/delete', async (req, res) => {
   }
 });
 
+router.post('/branches/unmerged-commits', async (req, res) => {
+  try {
+    const { branch } = req.body || {};
+    if (!branch) return res.status(400).json({ error: 'branch is required' });
+    res.json(await git.branchUnmergedCommits(pickRepo(req), branch));
+  } catch (err) {
+    res.status(500).json({ error: (err.stderr || err.message || 'git error').trim() });
+  }
+});
+
+router.post('/commits/show', async (req, res) => {
+  try {
+    const { hash, full } = req.body || {};
+    if (!hash) return res.status(400).json({ error: 'hash is required' });
+    res.json(await git.commitShow(pickRepo(req), hash, { full: !!full }));
+  } catch (err) {
+    res.status(500).json({ error: (err.stderr || err.message || 'git error').trim() });
+  }
+});
+
 router.post('/stashes', async (req, res) => {
   try {
     res.json(await git.listStashes(pickRepo(req)));

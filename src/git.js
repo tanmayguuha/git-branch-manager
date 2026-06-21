@@ -255,6 +255,85 @@ const stashApply = (p, i) => git(p, ['stash', 'apply', `stash@{${i}}`]);
 const stashPop = (p, i) => git(p, ['stash', 'pop', `stash@{${i}}`]);
 const stashClear = (p) => git(p, ['stash', 'clear']);
 
+// Commits on `branch` that are not reachable from main/master, with a flag
+// indicating whether each commit has been pushed to its remote tracking branch.
+async function branchUnmergedCommits(repoPath, branch) {
+  let base = null;
+  for (const candidate of ['main', 'master', 'develop']) {
+    try {
+      await git(repoPath, ['rev-parse', '--verify', candidate]);
+      base = candidate;
+      break;
+    } catch { /* try next */ }
+  }
+  if (!base) return { commits: [], base: null, branch };
+
+  const fmt = `%h${SEP}%s${SEP}%cr${SEP}%an${SEP}%H`;
+  let out = '';
+  try {
+    out = await git(repoPath, ['log', `${base}..${branch}`, `--pretty=format:${fmt}`, '--no-merges']);
+  } catch {
+    return { commits: [], base, branch };
+  }
+
+  const commits = out.split('\n').filter(Boolean).map((l) => {
+    const [hash, subject, date, author, fullHash] = l.split(SEP);
+    return { hash, subject, date, author, fullHash, pushed: false };
+  });
+
+  if (!commits.length) return { commits: [], base, branch };
+
+  // Which commits are NOT yet on the remote tracking branch?
+  const unpushedHashes = new Set();
+  try {
+    const unpushed = await git(repoPath, ['log', `origin/${branch}..${branch}`, '--pretty=format:%H']);
+    unpushed.split('\n').filter(Boolean).forEach((h) => unpushedHashes.add(h.trim()));
+  } catch {
+    // No upstream configured — all commits are local-only.
+    commits.forEach((c) => unpushedHashes.add(c.fullHash));
+  }
+
+  commits.forEach((c) => {
+    c.pushed = !unpushedHashes.has(c.fullHash);
+    delete c.fullHash;
+  });
+
+  return { commits, base, branch };
+}
+
+// Full diff + per-file stats for a single commit (read-only, never touches the tree).
+async function commitShow(repoPath, hash, { full = false } = {}) {
+  const safeHash = (hash || '').replace(/[^a-f0-9A-F]/g, '').slice(0, 40);
+  if (!safeHash) throw new Error('invalid commit hash');
+
+  // Per-file add/delete counts (empty --format= suppresses the commit header).
+  const numstatOut = (await git(repoPath, ['show', '--numstat', '--format=', safeHash]).catch(() => ''));
+  const files = numstatOut.split('\n').filter(Boolean).map((l) => {
+    const [add, del, ...rest] = l.split('\t');
+    return {
+      path: rest.join('\t'),
+      additions: add === '-' ? null : parseInt(add, 10),
+      deletions: del === '-' ? null : parseInt(del, 10),
+      binary: add === '-',
+    };
+  });
+
+  // Commit metadata without the patch.
+  const metaOut = (await git(repoPath, ['show', '--no-patch',
+    `--pretty=format:%h${SEP}%s${SEP}%cr${SEP}%an${SEP}%b`, safeHash])).trim();
+  const parts = metaOut.split(SEP);
+  const [shortHash, subject, date, author] = parts;
+  const body = parts.slice(4).join('').trim();
+
+  // Unified diff — -U100000 gives unlimited context (whole-file mode).
+  const diffArgs = ['show', '-p'];
+  if (full) diffArgs.push('-U100000');
+  diffArgs.push(safeHash);
+  const diff = await git(repoPath, diffArgs, { timeout: 20000 });
+
+  return { hash: shortHash, subject, date, author, body, files, diff };
+}
+
 module.exports = {
   git,
   repoInfo,
@@ -268,4 +347,6 @@ module.exports = {
   stashApply,
   stashPop,
   stashClear,
+  branchUnmergedCommits,
+  commitShow,
 };
