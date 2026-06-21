@@ -385,6 +385,74 @@
     .modal .list .item { font-family: var(--mono); font-size: 12.5px; padding: 3px 0; display: flex; align-items: center; gap: 8px; }
     .modal .actions { display: flex; justify-content: flex-end; gap: 10px; }
 
+    /* ---------- Stash code-review modal ---------- */
+    #review-wrap {
+      position: fixed; inset: 0; z-index: 95; display: none;
+      align-items: center; justify-content: center; background: rgba(1,4,9,0.72); padding: 28px;
+    }
+    #review-wrap.show { display: flex; }
+    .review {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 1100px; max-width: 100%; height: 100%; max-height: 860px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.65); animation: pop .2s ease;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .review-head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .review-head .idx {
+      font-family: var(--mono); font-weight: 600; font-size: 12px;
+      background: rgba(88,166,255,0.12); color: var(--accent);
+      border: 1px solid rgba(88,166,255,0.3); padding: 4px 10px; border-radius: 6px; flex-shrink: 0;
+    }
+    .review-head .titles { flex: 1; min-width: 0; }
+    .review-head .rv-msg { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .review-head .rv-summary { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .review-head .actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .review-head .actions .btn { padding: 6px 12px; font-size: 12px; }
+    .review-body { flex: 1; display: flex; min-height: 0; }
+    .review-sidebar {
+      width: 280px; flex-shrink: 0; border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 10px; background: var(--bg);
+    }
+    .rv-file {
+      display: flex; align-items: center; gap: 9px; padding: 7px 9px;
+      border-radius: 7px; cursor: pointer; transition: .12s; margin-bottom: 2px;
+    }
+    .rv-file:hover { background: var(--surface); }
+    .rv-file.active { background: rgba(88,166,255,0.12); }
+    .rv-file .fname { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; }
+    .rv-file .fname .dir { color: var(--muted); }
+    .rv-file .fname .base { color: var(--text, #e6edf3); }
+    .rv-file .fname b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; direction: rtl; text-align: left; }
+    .rv-file .fstat { font-family: var(--mono); font-size: 11px; flex-shrink: 0; }
+    .stat-add { color: var(--green); }
+    .stat-del { color: var(--red); }
+    .stat-bin { color: var(--muted); font-style: italic; }
+    .review-main { flex: 1; overflow-y: auto; padding: 14px 16px; background: var(--surface); }
+    .rv-block { margin-bottom: 18px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .rv-fhead {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      font-family: var(--mono); font-size: 12.5px; font-weight: 600;
+      padding: 9px 13px; background: var(--bg); border-bottom: 1px solid var(--border);
+    }
+    .diffview { font-family: var(--mono); font-size: 12px; line-height: 1.5; overflow-x: auto; }
+    .diffview .dl { display: flex; white-space: pre; }
+    .diffview .dl .g {
+      flex-shrink: 0; width: 46px; text-align: right; padding: 0 8px;
+      color: #6e7681; user-select: none; border-right: 1px solid var(--border); background: var(--bg);
+    }
+    .diffview .dl .c { flex: 1; padding: 0 12px; min-width: 0; }
+    .diffview .dl.add { background: rgba(63,185,80,0.13); }
+    .diffview .dl.add .c { color: #56d364; }
+    .diffview .dl.del { background: rgba(248,81,73,0.13); }
+    .diffview .dl.del .c { color: #f0726a; }
+    .diffview .dl.hunk { background: rgba(88,166,255,0.08); }
+    .diffview .dl.hunk .c, .diffview .dl.hunk .g { color: var(--accent); }
+    .diffview .dl.meta .c { color: var(--muted); }
+
     /* ---------- Toasts ---------- */
     #toasts { position: fixed; top: 16px; right: 16px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
     .toast {
@@ -807,6 +875,32 @@
     </div>
   </div>
 
+  <!-- Stash code-review modal -->
+  <div id="review-wrap">
+    <div class="review">
+      <div class="review-head">
+        <span class="idx" id="review-idx">stash@{0}</span>
+        <div class="titles">
+          <div class="rv-msg" id="review-msg"></div>
+          <div class="rv-summary" id="review-summary"></div>
+        </div>
+        <div class="actions">
+          <div class="segmented" id="review-mode">
+            <button data-mode="hunks" class="active">Changes only</button>
+            <button data-mode="full">Full file</button>
+          </div>
+          <button class="btn green" id="review-apply">Apply</button>
+          <button class="btn" id="review-pop">Pop</button>
+          <button class="icon-btn" id="review-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="review-body">
+        <div class="review-sidebar" id="review-files"></div>
+        <div class="review-main" id="review-diff"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toasts"></div>
 
   <script>
@@ -819,6 +913,7 @@
     let notesCache = null;    // map: branch -> note text (current repo)
     let standupData = null;   // last generated standup payload
     const selected = new Set();
+    let stashCache = [];      // last-loaded stashes (current repo), for the review modal
     let inflight = 0;
 
     const $ = (sel) => document.querySelector(sel);
@@ -1219,12 +1314,14 @@
         $('#drop-all-btn').disabled = true;
         return;
       }
+      stashCache = stashes;
       $('#stash-list').innerHTML = stashes.map((s) =>
         '<div class="stash-card">' +
         '<span class="idx">stash@{' + s.index + '}</span>' +
         '<div class="body"><div class="msg">' + esc(s.message || '(no message)') + '</div>' +
         '<div class="meta">' + esc(s.date || '') + (s.hash ? ' · <span class="mono">' + esc(s.hash) + '</span>' : '') + '</div></div>' +
         '<div class="actions">' +
+        '<button class="btn view" data-view="' + s.index + '">View</button>' +
         '<button class="btn green" data-act="apply" data-idx="' + s.index + '">Apply</button>' +
         '<button class="btn" data-act="pop" data-idx="' + s.index + '">Pop</button>' +
         '<button class="btn danger" data-act="drop" data-idx="' + s.index + '">Drop</button>' +
@@ -1234,7 +1331,171 @@
       $$('#stash-list [data-act]').forEach((btn) => {
         btn.addEventListener('click', () => stashAction(btn.dataset.act, parseInt(btn.dataset.idx, 10)));
       });
+      $$('#stash-list [data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => openStashReview(parseInt(btn.dataset.view, 10)));
+      });
     }
+
+    // ---------- Stash code-review modal ----------
+    let reviewIndex = null; // stash currently open in the review modal
+    let reviewFull = false; // false = changed hunks only, true = whole files
+
+    // Split a full `git stash show -p` patch into one section per file.
+    function splitDiffByFile(diff) {
+      if (!diff) return [];
+      const sections = [];
+      let cur = null;
+      for (const line of diff.split('\n')) {
+        if (line.indexOf('diff --git ') === 0) {
+          if (cur) sections.push(cur);
+          const m = line.match(/ b\/(.+)$/);
+          cur = { path: m ? m[1] : line.slice(11), lines: [] };
+        }
+        if (cur) cur.lines.push(line);
+      }
+      if (cur) sections.push(cur);
+      return sections;
+    }
+
+    // Per-file add/delete summary (or "binary"), used in the sidebar + file headers.
+    function fileStat(f) {
+      if (!f || f.binary) return '<span class="stat-bin">binary</span>';
+      return '<span class="stat-add">+' + (f.additions || 0) + '</span> ' +
+             '<span class="stat-del">−' + (f.deletions || 0) + '</span>';
+    }
+
+    // Render a file's diff lines into a gutter+code table, tracking line numbers
+    // from each @@ hunk header so it reads like a real code review.
+    function renderDiffLines(lines) {
+      let oldN = 0, newN = 0;
+      const rows = [];
+      const row = (type, o, n, code) =>
+        '<div class="dl ' + type + '"><span class="g">' + o + '</span>' +
+        '<span class="g">' + n + '</span><span class="c">' + esc(code) + '</span></div>';
+      for (const line of lines) {
+        if (/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity|rename |old mode|new mode|GIT binary)/.test(line)) {
+          continue; // file-level metadata — shown in the file header instead
+        }
+        if (line[0] === '@') {
+          const m = line.match(/@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+          if (m) { oldN = parseInt(m[1], 10); newN = parseInt(m[2], 10); }
+          rows.push(row('hunk', '', '', line));
+        } else if (line[0] === '+') {
+          rows.push(row('add', '', newN++, line));
+        } else if (line[0] === '-') {
+          rows.push(row('del', oldN++, '', line));
+        } else {
+          rows.push(row('ctx', oldN++, newN++, line));
+        }
+      }
+      return rows.length ? rows.join('') : '<div class="dl meta"><span class="c">(no textual changes)</span></div>';
+    }
+
+    // Split a path into a muted directory + emphasized basename for the sidebar.
+    function splitPath(p) {
+      const i = p.lastIndexOf('/');
+      return i === -1
+        ? '<span class="base">' + esc(p) + '</span>'
+        : '<span class="dir">' + esc(p.slice(0, i + 1)) + '</span><span class="base">' + esc(p.slice(i + 1)) + '</span>';
+    }
+
+    function openReview() { $('#review-wrap').classList.add('show'); }
+    function closeReview() { $('#review-wrap').classList.remove('show'); reviewIndex = null; }
+
+    function openStashReview(index) {
+      reviewIndex = index;
+      reviewFull = false; // always start on "changes only"
+      const meta = stashCache.find((s) => s.index === index) || {};
+      $('#review-idx').textContent = 'stash@{' + index + '}';
+      $('#review-msg').textContent = meta.message || '(no message)';
+      $('#review-summary').textContent = meta.date || '';
+      $$('#review-mode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === 'hunks'));
+      $('#review-files').innerHTML = '';
+      openReview();
+      renderReviewDiff(index);
+    }
+
+    // (Re)load and render the diff for the open stash, honouring reviewFull.
+    async function renderReviewDiff(index) {
+      const meta = stashCache.find((s) => s.index === index) || {};
+      $('#review-diff').innerHTML = loadingHTML(reviewFull ? 'Loading full files…' : 'Loading changes…');
+
+      let data;
+      try {
+        data = await api('POST', '/api/stashes/show', { repoPath: REPO.repoPath, index, full: reviewFull });
+      } catch {
+        $('#review-diff').innerHTML = '<div class="empty"><div class="big">Could not load this stash</div></div>';
+        return;
+      }
+      if (reviewIndex !== index) return; // user moved on while loading
+
+      const sections = splitDiffByFile(data.diff);
+      const byPath = {};
+      sections.forEach((s) => { byPath[s.path] = s; });
+      // Prefer the numstat file list (has stats); fall back to whatever the diff has.
+      const files = (data.files && data.files.length)
+        ? data.files
+        : sections.map((s) => ({ path: s.path }));
+
+      let add = 0, del = 0;
+      (data.files || []).forEach((f) => { add += f.additions || 0; del += f.deletions || 0; });
+      $('#review-summary').innerHTML =
+        files.length + ' file' + (files.length === 1 ? '' : 's') + ' changed · ' +
+        '<span class="stat-add">+' + add + '</span> <span class="stat-del">−' + del + '</span>' +
+        (meta.date ? ' · ' + esc(meta.date) : '');
+
+      $('#review-files').innerHTML = files.map((f, i) =>
+        '<div class="rv-file" data-f="' + i + '">' +
+        '<span class="fname"><b>' + splitPath(f.path) + '</b></span>' +
+        '<span class="fstat">' + fileStat(f) + '</span></div>'
+      ).join('');
+
+      $('#review-diff').innerHTML = files.map((f, i) => {
+        const sec = byPath[f.path];
+        const body = sec
+          ? renderDiffLines(sec.lines)
+          : '<div class="dl meta"><span class="c">(no textual diff — binary or mode change)</span></div>';
+        return '<div class="rv-block" id="rvf-' + i + '">' +
+          '<div class="rv-fhead"><span>' + esc(f.path) + '</span><span class="fstat">' + fileStat(f) + '</span></div>' +
+          '<div class="diffview">' + body + '</div></div>';
+      }).join('');
+
+      $$('#review-files [data-f]').forEach((el) => {
+        el.addEventListener('click', () => {
+          $$('#review-files [data-f]').forEach((x) => x.classList.remove('active'));
+          el.classList.add('active');
+          const block = $('#rvf-' + el.dataset.f);
+          if (block) block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      const first = $('#review-files [data-f]');
+      if (first) first.classList.add('active');
+    }
+
+    // Apply / Pop straight from the review modal, then close + refresh.
+    async function reviewAction(act) {
+      if (reviewIndex === null) return;
+      const idx = reviewIndex;
+      try {
+        await api('POST', '/api/stashes/' + act, { repoPath: REPO.repoPath, index: idx });
+      } catch { return; }
+      toast('Stash@{' + idx + '} ' + STASH_VERB[act], 'success');
+      closeReview();
+      loadStashes();
+    }
+    $('#review-mode').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-mode]');
+      if (!btn || reviewIndex === null) return;
+      const full = btn.dataset.mode === 'full';
+      if (full === reviewFull) return;
+      reviewFull = full;
+      $$('#review-mode button').forEach((b) => b.classList.toggle('active', b === btn));
+      renderReviewDiff(reviewIndex);
+    });
+    $('#review-close').addEventListener('click', closeReview);
+    $('#review-apply').addEventListener('click', () => reviewAction('apply'));
+    $('#review-pop').addEventListener('click', () => reviewAction('pop'));
+    $('#review-wrap').addEventListener('click', (e) => { if (e.target === $('#review-wrap')) closeReview(); });
 
     const STASH_VERB = { apply: 'applied', pop: 'popped', drop: 'dropped' };
     async function stashAction(act, index) {
@@ -1661,7 +1922,8 @@
     // ---------- Keyboard ----------
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if ($('#modal-wrap').classList.contains('show')) closeModal();
+        if ($('#review-wrap').classList.contains('show')) closeReview();
+        else if ($('#modal-wrap').classList.contains('show')) closeModal();
         else if ($('#drawer').classList.contains('show')) closeDrawer();
       }
     });

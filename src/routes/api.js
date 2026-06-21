@@ -168,6 +168,14 @@ router.post('/stashes', async (req, res) => {
   }
 });
 
+router.post('/stashes/show', async (req, res) => {
+  try {
+    res.json(await git.stashShow(pickRepo(req), req.body.index, { full: !!req.body.full }));
+  } catch (err) {
+    res.status(500).json({ error: (err.stderr || err.message || 'git error').trim() });
+  }
+});
+
 router.post('/stashes/drop', async (req, res) => {
   try {
     await git.stashDrop(pickRepo(req), req.body.index);

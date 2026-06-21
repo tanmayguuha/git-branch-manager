@@ -219,6 +219,37 @@ async function quickStatus(repoPath) {
   return { current, modified, staged, untracked, dirty: lines.length > 0 };
 }
 
+// Inspect a single stash without applying it: per-file add/delete counts plus
+// the patch, so the user can judge whether a stash is worth keeping.
+// `full: true` widens the diff context so each file comes back in its entirety
+// (unchanged lines included), for a whole-file view with changes highlighted.
+async function stashShow(repoPath, index, { full = false } = {}) {
+  const ref = `stash@{${parseInt(index, 10)}}`;
+
+  // --numstat: "<added>\t<deleted>\t<path>" per file ('-' for binary files).
+  const numstat = (await git(repoPath, ['stash', 'show', '--numstat', ref]).catch(() => ''))
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [add, del, ...rest] = l.split('\t');
+      return {
+        path: rest.join('\t'),
+        additions: add === '-' ? null : parseInt(add, 10),
+        deletions: del === '-' ? null : parseInt(del, 10),
+        binary: add === '-' && del === '-',
+      };
+    });
+
+  // Unified diff of the stashed changes (read-only — never touches the tree).
+  // -U100000 effectively asks git for unlimited context = the full file.
+  const args = ['stash', 'show', '-p'];
+  if (full) args.push('-U100000');
+  args.push(ref);
+  const diff = await git(repoPath, args, { timeout: 20000 });
+
+  return { index: parseInt(index, 10), full, files: numstat, diff };
+}
+
 const stashDrop = (p, i) => git(p, ['stash', 'drop', `stash@{${i}}`]);
 const stashApply = (p, i) => git(p, ['stash', 'apply', `stash@{${i}}`]);
 const stashPop = (p, i) => git(p, ['stash', 'pop', `stash@{${i}}`]);
@@ -232,6 +263,7 @@ module.exports = {
   commitsSince,
   quickStatus,
   listStashes,
+  stashShow,
   stashDrop,
   stashApply,
   stashPop,
