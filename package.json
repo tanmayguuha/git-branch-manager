@@ -1,0 +1,17 @@
+{
+  "name": "devtrack",
+  "version": "1.0.0",
+  "description": "Local developer dashboard — time tracking, branch & stash management for your git projects.",
+  "bin": {
+    "devtrack": "bin/devtrack.js"
+  },
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "ui": "node bin/devtrack.js ui"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>devtrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --amber: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --sidebar-w: 60px;
+      --header-h: 60px;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: var(--mono); }
+    button { font-family: inherit; cursor: pointer; }
+    ::selection { background: rgba(88,166,255,0.3); }
+
+    /* ---------- Layout ---------- */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 14px;
+      gap: 6px;
+      z-index: 40;
+    }
+    .sidebar .logo {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: #0d1117; font-size: 16px;
+      margin-bottom: 12px;
+    }
+    .nav-btn {
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      transition: background .15s, color .15s;
+      position: relative;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-btn.active { color: var(--accent); background: rgba(88,166,255,0.12); }
+    .nav-btn.active::before {
+      content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px;
+      width: 3px; border-radius: 3px; background: var(--accent);
+    }
+    .nav-btn svg { width: 20px; height: 20px; }
+    .nav-btn .tip {
+      position: absolute; left: 48px; white-space: nowrap;
+      background: #000; color: var(--text); padding: 4px 8px; border-radius: 6px;
+      font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .12s;
+      border: 1px solid var(--border);
+    }
+    .nav-btn:hover .tip { opacity: 1; }
+
+    .header {
+      position: fixed;
+      top: 0; left: var(--sidebar-w); right: 0;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      padding: 0 20px;
+      z-index: 30;
+    }
+    .header .folder-ico { color: var(--accent); flex-shrink: 0; }
+    .header .repo-name { font-weight: 600; font-size: 15px; }
+    .header .repo-path {
+      color: var(--muted); font-size: 12px;
+      max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .header .spacer { flex: 1; }
+
+    main {
+      margin-left: var(--sidebar-w);
+      margin-top: var(--header-h);
+      padding: 28px 32px 80px;
+      max-width: 1240px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fade .25s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    h2.title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .subtitle { color: var(--muted); margin-bottom: 22px; font-size: 13px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-size: 13px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 7px;
+      transition: background .15s, border-color .15s, opacity .15s;
+    }
+    .btn:hover { background: #1c2330; border-color: #444c56; }
+    .btn svg { width: 15px; height: 15px; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
+    .btn.primary:hover { background: #6cb1ff; }
+    .btn.danger { color: var(--red); border-color: rgba(248,81,73,0.4); }
+    .btn.danger:hover { background: rgba(248,81,73,0.12); border-color: var(--red); }
+    .btn.danger.solid { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn.danger.solid:hover { background: #ff6258; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.green { color: var(--green); border-color: rgba(63,185,80,0.4); }
+    .btn.green:hover { background: rgba(63,185,80,0.12); }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    /* ---------- Dashboard ---------- */
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px;
+    }
+    .stat-card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-card .value { font-size: 26px; font-weight: 700; margin-top: 8px; }
+    .stat-card .value.mono { font-size: 23px; }
+    .stat-card .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .stat-card .ico { float: right; opacity: .5; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 22px; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .card-head h3 { font-size: 14px; font-weight: 600; }
+    .card-head .hint { color: var(--muted); font-size: 12px; }
+
+    .chart { display: flex; align-items: flex-end; gap: 12px; height: 180px; padding-top: 10px; }
+    .chart .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+    .chart .bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+    .chart .bar {
+      width: 100%; border-radius: 6px 6px 0 0; min-height: 2px;
+      background: linear-gradient(180deg, var(--accent), rgba(88,166,255,0.35));
+      transition: height .5s ease; position: relative;
+    }
+    .chart .bar:hover::after {
+      content: attr(data-val); position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+      background: #000; border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px;
+      font-size: 11px; white-space: nowrap; font-family: var(--mono);
+    }
+    .chart .bar-label { font-size: 11px; color: var(--muted); }
+
+    table.dt { width: 100%; border-collapse: collapse; }
+    table.dt th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+      color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border);
+    }
+    table.dt td { padding: 11px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); font-size: 13px; vertical-align: middle; }
+    table.dt tr:last-child td { border-bottom: none; }
+    table.dt tr:hover td { background: rgba(255,255,255,0.02); }
+    .proj-bar-track { width: 120px; height: 6px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .proj-bar { height: 100%; border-radius: 4px; }
+
+    .shell-box .row {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-top: 10px;
+    }
+    .shell-box .row .tag { font-size: 11px; font-weight: 600; color: var(--muted); width: 36px; flex-shrink: 0; }
+    .shell-box .row code { flex: 1; font-family: var(--mono); font-size: 12.5px; color: var(--green); overflow-x: auto; }
+    .icon-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 5px; display: inline-flex; transition: .15s; flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--text); border-color: #444c56; background: rgba(255,255,255,0.04); }
+    .icon-btn svg { width: 14px; height: 14px; }
+
+    /* ---------- Badges / pills ---------- */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px;
+      border: 1px solid transparent;
+    }
+    .badge.local { color: var(--green); background: rgba(63,185,80,0.12); border-color: rgba(63,185,80,0.3); }
+    .badge.remote { color: var(--amber); background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.3); }
+    .badge.merged { color: var(--purple); background: rgba(188,140,255,0.12); border-color: rgba(188,140,255,0.3); }
+    .pill {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 6px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    }
+    .pill.ahead { color: var(--green); }
+    .pill.behind { color: var(--amber); }
+
+    /* ---------- Status bar (branches) ---------- */
+    .statusbar {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .statusbar .cur {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-weight: 600; color: var(--accent);
+    }
+    .statusbar .stat-chip { font-size: 12px; color: var(--muted); }
+    .statusbar .stat-chip b { color: var(--text); font-family: var(--mono); }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .toolbar .grow { flex: 1; }
+    .input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 11px; border-radius: 7px; font-size: 13px; font-family: var(--mono);
+      min-width: 180px;
+    }
+    .input:focus { outline: none; border-color: var(--accent); }
+    .input::placeholder { color: var(--muted); }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+    .toggle input { display: none; }
+    .toggle .track { width: 34px; height: 18px; border-radius: 20px; background: var(--border); position: relative; transition: .15s; }
+    .toggle .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: .15s; }
+    .toggle input:checked + .track { background: rgba(88,166,255,0.4); }
+    .toggle input:checked + .track::after { left: 18px; background: var(--accent); }
+
+    /* ---------- Branch table ---------- */
+    .branch-name { font-family: var(--mono); font-size: 13px; }
+    .branch-name .star { color: var(--amber); margin-right: 5px; }
+    .commit-msg { color: var(--muted); font-size: 12.5px; }
+    .checkbox { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* ---------- Floating action bar ---------- */
+    .float-bar {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120%);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px;
+      display: flex; align-items: center; gap: 16px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5); z-index: 50;
+      transition: transform .25s cubic-bezier(.2,.9,.3,1);
+    }
+    .float-bar.show { transform: translateX(-50%) translateY(0); }
+    .float-bar .count { font-size: 13px; }
+    .float-bar .count b { color: var(--accent); }
+
+    /* ---------- Results panel ---------- */
+    .results-panel { margin-bottom: 16px; }
+    .result-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border-bottom: 1px solid rgba(48,54,61,0.5); font-family: var(--mono); font-size: 13px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row .ok { color: var(--green); }
+    .result-row .fail { color: var(--red); }
+    .result-row .err { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+    /* ---------- Stashes ---------- */
+    .stash-card {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 10px;
+    }
+    .stash-card .idx {
+      font-family: var(--mono); font-weight: 600; font-size: 12px;
+      background: rgba(88,166,255,0.12); color: var(--accent);
+      border: 1px solid rgba(88,166,255,0.3); padding: 3px 9px; border-radius: 6px; flex-shrink: 0;
+    }
+    .stash-card .body { flex: 1; min-width: 0; }
+    .stash-card .msg { font-family: var(--mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stash-card .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .stash-card .actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .stash-card .actions .btn { padding: 5px 11px; font-size: 12px; }
+
+    .drop-all-box { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .drop-all-box .input { min-width: 150px; }
+
+    /* ---------- Empty / loading ---------- */
+    .empty {
+      text-align: center; color: var(--muted); padding: 50px 20px;
+      border: 1px dashed var(--border); border-radius: 12px;
+    }
+    .empty svg { width: 36px; height: 36px; opacity: .5; margin-bottom: 12px; }
+    .empty .big { font-size: 15px; color: var(--text); margin-bottom: 4px; }
+
+    .loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: var(--muted); }
+
+    .spinner {
+      width: 16px; height: 16px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    .spinner.lg { width: 28px; height: 28px; border-width: 3px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* global fetch indicator */
+    #global-spinner {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 80; display: none; align-items: center; gap: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; color: var(--muted);
+    }
+    #global-spinner.show { display: flex; }
+
+    /* ---------- Drawer ---------- */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(1,4,9,0.6); z-index: 60;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 90vw;
+      background: var(--surface); border-left: 1px solid var(--border);
+      z-index: 70; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.9,.3,1);
+      display: flex; flex-direction: column;
+    }
+    .drawer.show { transform: translateX(0); }
+    .drawer .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .drawer .drawer-head h3 { font-size: 15px; }
+    .drawer .drawer-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+    .repo-row {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px;
+      margin-bottom: 8px; cursor: pointer; transition: .15s;
+    }
+    .repo-row:hover { border-color: var(--accent); background: rgba(88,166,255,0.06); }
+    .repo-row.active { border-color: var(--accent); background: rgba(88,166,255,0.1); }
+    .repo-row .rn { font-weight: 600; display: flex; align-items: center; gap: 7px; }
+    .repo-row .rp { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .repo-row .cur-tag { font-size: 10px; color: var(--accent); border: 1px solid rgba(88,166,255,0.4); border-radius: 10px; padding: 1px 6px; }
+
+    /* ---------- Modal ---------- */
+    .modal-wrap {
+      position: fixed; inset: 0; z-index: 90; display: none;
+      align-items: center; justify-content: center; background: rgba(1,4,9,0.7); padding: 20px;
+    }
+    .modal-wrap.show { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 24px; width: 460px; max-width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: pop .2s ease;
+    }
+    @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+    .modal h3 { font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 9px; }
+    .modal h3 .warn-ico { color: var(--red); }
+    .modal p { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .modal .list {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 18px; max-height: 180px; overflow-y: auto;
+    }
+    .modal .list .item { font-family: var(--mono); font-size: 12.5px; padding: 3px 0; display: flex; align-items: center; gap: 8px; }
+    .modal .actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* ---------- Toasts ---------- */
+    #toasts { position: fixed; top: 16px; right: 16px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+    .toast {
+      background: var(--surface); border: 1px solid var(--border); border-left-width: 3px;
+      border-radius: 9px; padding: 11px 14px; min-width: 240px; max-width: 340px;
+      display: flex; align-items: center; gap: 10px; font-size: 13px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.4); animation: slidein .25s ease;
+    }
+    .toast.out { animation: slideout .25s ease forwards; }
+    @keyframes slidein { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes slideout { to { transform: translateX(120%); opacity: 0; } }
+    .toast.success { border-left-color: var(--green); }
+    .toast.error { border-left-color: var(--red); }
+    .toast.info { border-left-color: var(--accent); }
+    .toast .t-ico { flex-shrink: 0; display: flex; }
+    .toast.success .t-ico { color: var(--green); }
+    .toast.error .t-ico { color: var(--red); }
+    .toast.info .t-ico { color: var(--accent); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .header .repo-path { display: none; }
+      main { padding: 20px 16px 80px; }
+      table.dt .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">d</div>
+    <button class="nav-btn active" data-section="dashboard" aria-label="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span class="tip">Dashboard</span>
+    </button>
+    <button class="nav-btn" data-section="branches" aria-label="Branches">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M6 15c0-5 12-3 12-7"/></svg>
+      <span class="tip">Branches</span>
+    </button>
+    <button class="nav-btn" data-section="stashes" aria-label="Stashes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+      <span class="tip">Stashes</span>
+    </button>
+  </nav>
+
+  <!-- Header -->
+  <header class="header">
+    <span class="folder-ico">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-7l-2-2H4Z"/></svg>
+    </span>
+    <span class="repo-name" id="header-repo-name">loading…</span>
+    <span class="repo-path mono" id="header-repo-path"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="switch-project-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7"/></svg>
+      Switch project
+    </button>
+  </header>
+
+  <main>
+    <!-- ============ DASHBOARD ============ -->
+    <section class="section active" id="dashboard">
+      <h2 class="title">Dashboard</h2>
+      <p class="subtitle">Your coding activity across all tracked projects this week.</p>
+
+      <div class="stat-grid" id="stat-grid">
+        <div class="card stat-card"><div class="label">Hours this week</div><div class="value mono">—</div></div>
+        <div class="card stat-card"><div class="label">Most active</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Total sessions</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Active projects</div><div class="value">—</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Weekly activity</h3><span class="hint">hours per day</span></div>
+          <div class="chart" id="weekly-chart"></div>
+        </div>
+        <div class="card shell-box">
+          <div class="card-head"><h3>Shell setup</h3><span class="hint">enable tracking</span></div>
+          <p style="color:var(--muted);font-size:12.5px;">Add a heartbeat to your shell so devtrack records time automatically.</p>
+          <div class="row">
+            <span class="tag">bash</span>
+            <code id="bash-cmd">PROMPT_COMMAND='devtrack ping'</code>
+            <button class="icon-btn" data-copy="bash-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+          </div>
+          <div class="row">
+            <span class="tag">zsh</span>
+            <code id="zsh-cmd">precmd() { devtrack ping }</code>
+            <button class="icon-btn" data-copy="zsh-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Projects this week</h3></div>
+        <div id="projects-table"></div>
+      </div>
+    </section>
+
+    <!-- ============ BRANCHES ============ -->
+    <section class="section" id="branches">
+      <h2 class="title">Branches</h2>
+      <p class="subtitle">Review and clean up branches in the current repository.</p>
+
+      <div class="statusbar" id="branch-status"></div>
+
+      <div class="toolbar">
+        <button class="btn danger" id="delete-selected-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>
+          Delete selected
+        </button>
+        <button class="btn green" id="delete-merged-btn">Delete all merged</button>
+        <span class="grow"></span>
+        <input class="input" id="branch-filter" placeholder="filter branches…" />
+        <label class="toggle"><input type="checkbox" id="show-remote" /><span class="track"></span>Show remote</label>
+      </div>
+
+      <div class="results-panel card" id="branch-results" style="display:none;"></div>
+      <div class="card" id="branch-list"></div>
+    </section>
+
+    <!-- ============ STASHES ============ -->
+    <section class="section" id="stashes">
+      <h2 class="title">Stashes</h2>
+      <p class="subtitle">Apply, pop, or drop stashed changes in the current repository.</p>
+
+      <div class="drop-all-box">
+        <input class="input" id="drop-all-confirm" placeholder='type "drop all" to enable' autocomplete="off" />
+        <button class="btn danger solid" id="drop-all-btn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6"/></svg>
+          Drop all stashes
+        </button>
+      </div>
+
+      <div id="stash-list"></div>
+    </section>
+  </main>
+
+  <!-- Floating action bar -->
+  <div class="float-bar" id="float-bar">
+    <span class="count"><b id="float-count">0</b> branches selected</span>
+    <button class="btn danger solid" id="float-delete-btn">Delete</button>
+  </div>
+
+  <!-- Global fetch spinner -->
+  <div id="global-spinner"><span class="spinner"></span> working…</div>
+
+  <!-- Project switcher drawer -->
+  <div class="overlay" id="drawer-overlay"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <h3>Switch project</h3>
+      <button class="icon-btn" id="drawer-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="drawer-body">
+      <button class="btn primary" id="scan-btn" style="width:100%;justify-content:center;margin-bottom:16px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        Scan for projects
+      </button>
+      <div id="scan-results"><p style="color:var(--muted);font-size:13px;text-align:center;padding:20px;">Click “Scan for projects” to find git repos under your home directory.</p></div>
+    </div>
+  </aside>
+
+  <!-- Confirm modal -->
+  <div class="modal-wrap" id="modal-wrap">
+    <div class="modal">
+      <h3><span class="warn-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg></span><span id="modal-title">Confirm</span></h3>
+      <p id="modal-text"></p>
+      <div class="list" id="modal-list"></div>
+      <div class="actions">
+        <button class="btn" id="modal-cancel">Cancel</button>
+        <button class="btn danger solid" id="modal-confirm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------- Global state ----------
+    let REPO = null;          // { repoPath, name }
+    let branchData = null;    // { local, remote, current }
+    const selected = new Set();
+    let inflight = 0;
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const truncate = (s, n) => (s && s.length > n ? s.slice(0, n - 1) + '…' : (s || ''));
+
+    // ---------- Time formatting ----------
+    function formatTime(ms) {
+      const totalMin = Math.round(ms / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      if (h && m) return h + 'h ' + m + 'm';
+      if (h) return h + 'h';
+      return m + 'm';
+    }
+
+    // ---------- Toasts ----------
+    const ICONS = {
+      success: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>',
+      error: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+      info: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>'
+    };
+    function toast(msg, type) {
+      type = type || 'info';
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.innerHTML = '<span class="t-ico">' + ICONS[type] + '</span><span>' + esc(msg) + '</span>';
+      $('#toasts').appendChild(el);
+      setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // ---------- Fetch helper (spinner + error toast on every call) ----------
+    async function api(method, path, body) {
+      inflight++;
+      $('#global-spinner').classList.add('show');
+      try {
+        const opts = { method, headers: {} };
+        if (body !== undefined) {
+          opts.headers['Content-Type'] = 'application/json';
+          opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(path, opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        return data;
+      } catch (err) {
+        toast(err.message || 'Request failed', 'error');
+        throw err;
+      } finally {
+        inflight--;
+        if (inflight <= 0) { inflight = 0; $('#global-spinner').classList.remove('show'); }
+      }
+    }
+
+    const loadingHTML = (txt) => '<div class="loading"><span class="spinner lg"></span>' + (txt || 'Loading…') + '</div>';
+
+    // ---------- Navigation ----------
+    const loaded = { branches: false, stashes: false };
+    $$('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = btn.dataset.section;
+        $$('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        $$('.section').forEach((s) => s.classList.toggle('active', s.id === sec));
+        if (sec === 'branches' && !loaded.branches) loadBranches();
+        if (sec === 'stashes' && !loaded.stashes) loadStashes();
+      });
+    });
+
+    // ---------- Copy buttons ----------
+    $$('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = $('#' + btn.dataset.copy).textContent;
+        navigator.clipboard.writeText(text).then(
+          () => toast('Copied to clipboard', 'success'),
+          () => toast('Copy failed', 'error')
+        );
+      });
+    });
+
+    // ============================================================
+    // DASHBOARD
+    // ============================================================
+    const PALETTE = ['#58a6ff', '#3fb950', '#bc8cff', '#d29922', '#f85149', '#39c5cf', '#e3b341'];
+
+    async function loadDashboard() {
+      let data;
+      try { data = await api('GET', '/api/summary'); } catch { return; }
+      const weekly = data.weekly || [];
+      const daily = data.daily || {};
+
+      // Stat cards
+      const totalMs = weekly.reduce((a, p) => a + p.totalMs, 0);
+      const totalSessions = weekly.reduce((a, p) => a + p.sessions, 0);
+      const top = weekly[0];
+      const cards = [
+        { label: 'Hours this week', value: formatTime(totalMs), mono: true, sub: weekly.length + ' projects tracked' },
+        { label: 'Most active', value: top ? top.name : '—', sub: top ? formatTime(top.totalMs) : 'no activity yet' },
+        { label: 'Total sessions', value: String(totalSessions), sub: 'coding sessions' },
+        { label: 'Active projects', value: String(weekly.length), sub: 'with activity' }
+      ];
+      $('#stat-grid').innerHTML = cards.map((c) =>
+        '<div class="card stat-card"><div class="label">' + esc(c.label) + '</div>' +
+        '<div class="value' + (c.mono ? ' mono' : '') + '">' + esc(c.value) + '</div>' +
+        '<div class="sub">' + esc(c.sub) + '</div></div>'
+      ).join('');
+
+      // Weekly chart — Mon..Sun of the current week
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const now = new Date();
+      const monday = new Date(now);
+      const dow = (now.getDay() + 6) % 7; // 0 = Monday
+      monday.setDate(now.getDate() - dow);
+      monday.setHours(0, 0, 0, 0);
+      const dayTotals = days.map((_, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const key = d.toISOString().slice(0, 10);
+        const projs = daily[key] || {};
+        return Object.values(projs).reduce((a, ms) => a + ms, 0);
+      });
+      const maxMs = Math.max(...dayTotals, 1);
+      $('#weekly-chart').innerHTML = days.map((label, i) => {
+        const ms = dayTotals[i];
+        const pct = Math.round((ms / maxMs) * 100);
+        return '<div class="bar-col"><div class="bar-track">' +
+          '<div class="bar" style="height:' + (ms ? Math.max(pct, 3) : 0) + '%" data-val="' + formatTime(ms) + '"></div>' +
+          '</div><div class="bar-label">' + label + '</div></div>';
+      }).join('');
+
+      // Projects table
+      if (!weekly.length) {
+        $('#projects-table').innerHTML = '<div class="empty"><div class="big">No activity tracked yet</div>Add the shell hook above and start coding.</div>';
+        return;
+      }
+      const maxProj = Math.max(...weekly.map((p) => p.totalMs), 1);
+      $('#projects-table').innerHTML =
+        '<table class="dt"><thead><tr><th>Project</th><th class="hide-sm">Path</th><th>Hours</th><th>Sessions</th><th>Share</th></tr></thead><tbody>' +
+        weekly.map((p, i) => {
+          const color = PALETTE[i % PALETTE.length];
+          const pct = Math.round((p.totalMs / maxProj) * 100);
+          return '<tr><td><b>' + esc(p.name) + '</b></td>' +
+            '<td class="hide-sm mono" style="color:var(--muted);font-size:12px;">' + esc(truncate(p.path, 42)) + '</td>' +
+            '<td class="mono">' + formatTime(p.totalMs) + '</td>' +
+            '<td>' + p.sessions + '</td>' +
+            '<td><div class="proj-bar-track"><div class="proj-bar" style="width:' + pct + '%;background:' + color + '"></div></div></td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    // ============================================================
+    // BRANCHES
+    // ============================================================
+    async function loadBranches() {
+      loaded.branches = true;
+      selected.clear();
+      updateFloatBar();
+      $('#branch-status').innerHTML = '<span class="spinner"></span>';
+      $('#branch-list').innerHTML = loadingHTML('Loading branches…');
+      $('#branch-results').style.display = 'none';
+
+      // Repo info + branches in parallel.
+      const [info, branches] = await Promise.all([
+        api('POST', '/api/repo/info', { repoPath: REPO.repoPath }).catch(() => null),
+        api('POST', '/api/branches', { repoPath: REPO.repoPath }).catch(() => null)
+      ]);
+
+      if (info) {
+        const ab = [];
+        if (info.ahead) ab.push('<span class="pill ahead">↑ ' + info.ahead + ' ahead</span>');
+        if (info.behind) ab.push('<span class="pill behind">↓ ' + info.behind + ' behind</span>');
+        if (!info.ahead && !info.behind) ab.push('<span class="pill">in sync</span>');
+        $('#branch-status').innerHTML =
+          '<span class="cur"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M6 15c0-5 12-3 12-7"/></svg>' + esc(info.current) + '</span>' +
+          ab.join('') +
+          '<span class="stat-chip">modified <b>' + info.modified + '</b></span>' +
+          '<span class="stat-chip">staged <b>' + info.staged + '</b></span>' +
+          '<span class="stat-chip">untracked <b>' + info.untracked + '</b></span>';
+      } else {
+        $('#branch-status').innerHTML = '<span class="stat-chip">Could not read repo status</span>';
+      }
+
+      if (!branches) {
+        $('#branch-list').innerHTML = '<div class="empty"><div class="big">Could not load branches</div>Is this a git repository?</div>';
+        return;
+      }
+      branchData = branches;
+      renderBranches();
+    }
+
+    function currentBranchList() {
+      const showRemote = $('#show-remote').checked;
+      const filter = $('#branch-filter').value.trim().toLowerCase();
+      let list = (branchData.local || []).slice();
+      if (showRemote) list = list.concat(branchData.remote || []);
+      if (filter) list = list.filter((b) => b.name.toLowerCase().includes(filter));
+      return list;
+    }
+
+    function branchKey(b) { return b.type + ':' + b.name; }
+
+    function renderBranches() {
+      const list = currentBranchList();
+      if (!list.length) {
+        $('#branch-list').innerHTML = '<div class="empty"><div class="big">No branches match</div>Try clearing the filter or toggling remote branches.</div>';
+        return;
+      }
+      $('#branch-list').innerHTML =
+        '<table class="dt"><thead><tr>' +
+        '<th style="width:30px;"><input type="checkbox" class="checkbox" id="check-all"></th>' +
+        '<th>Branch</th><th>Type</th><th>Status</th><th class="hide-sm">Last commit</th></tr></thead><tbody>' +
+        list.map((b) => {
+          const key = branchKey(b);
+          const checked = selected.has(key) ? 'checked' : '';
+          const disabled = b.current ? 'disabled title="current branch"' : '';
+          return '<tr>' +
+            '<td><input type="checkbox" class="checkbox row-check" data-key="' + esc(key) + '" ' + checked + ' ' + disabled + '></td>' +
+            '<td><span class="branch-name">' + (b.current ? '<span class="star">★</span>' : '') + esc(b.name) + '</span></td>' +
+            '<td><span class="badge ' + b.type + '">' + (b.type === 'local' ? 'Local' : 'Remote') + '</span></td>' +
+            '<td>' + (b.merged ? '<span class="badge merged">merged</span>' : '') + '</td>' +
+            '<td class="hide-sm commit-msg">' + esc(truncate(b.commit, 50)) + '</td>' +
+            '</tr>';
+        }).join('') + '</tbody></table>';
+
+      // Wire checkboxes
+      $$('.row-check').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key);
+          updateFloatBar();
+          syncCheckAll();
+        });
+      });
+      const checkAll = $('#check-all');
+      if (checkAll) {
+        checkAll.addEventListener('change', () => {
+          $$('.row-check').forEach((cb) => {
+            if (cb.disabled) return;
+            cb.checked = checkAll.checked;
+            if (cb.checked) selected.add(cb.dataset.key); else selected.delete(cb.dataset.key);
+          });
+          updateFloatBar();
+        });
+      }
+      syncCheckAll();
+    }
+
+    function syncCheckAll() {
+      const checkAll = $('#check-all');
+      if (!checkAll) return;
+      const boxes = $$('.row-check').filter((cb) => !cb.disabled);
+      checkAll.checked = boxes.length > 0 && boxes.every((cb) => cb.checked);
+    }
+
+    function selectedBranches() {
+      const all = (branchData.local || []).concat(branchData.remote || []);
+      return all.filter((b) => selected.has(branchKey(b)));
+    }
+
+    function updateFloatBar() {
+      const n = selected.size;
+      $('#float-count').textContent = n;
+      $('#float-bar').classList.toggle('show', n > 0);
+      $('#delete-selected-btn').disabled = n === 0;
+    }
+
+    $('#branch-filter').addEventListener('input', () => { if (branchData) renderBranches(); });
+    $('#show-remote').addEventListener('change', () => { if (branchData) renderBranches(); });
+
+    $('#delete-selected-btn').addEventListener('click', () => confirmDelete(selectedBranches()));
+    $('#float-delete-btn').addEventListener('click', () => confirmDelete(selectedBranches()));
+    $('#delete-merged-btn').addEventListener('click', () => {
+      if (!branchData) return;
+      const merged = (branchData.local || []).filter((b) => b.merged && !b.current);
+      if (!merged.length) { toast('No merged branches to delete', 'info'); return; }
+      confirmDelete(merged);
+    });
+
+    // ---------- Confirm modal ----------
+    let pendingDelete = null;
+    function confirmDelete(branches) {
+      if (!branches.length) return;
+      pendingDelete = branches;
+      $('#modal-title').textContent = 'Delete ' + branches.length + ' branch' + (branches.length > 1 ? 'es' : '') + '?';
+      $('#modal-text').textContent = 'This permanently deletes the following branch' + (branches.length > 1 ? 'es' : '') + '. Remote deletions are pushed to the origin.';
+      $('#modal-list').innerHTML = branches.map((b) =>
+        '<div class="item"><span class="badge ' + b.type + '">' + (b.type === 'local' ? 'L' : 'R') + '</span>' + esc(b.name) + '</div>'
+      ).join('');
+      $('#modal-wrap').classList.add('show');
+    }
+    function closeModal() { $('#modal-wrap').classList.remove('show'); pendingDelete = null; }
+    $('#modal-cancel').addEventListener('click', closeModal);
+    $('#modal-wrap').addEventListener('click', (e) => { if (e.target === $('#modal-wrap')) closeModal(); });
+    $('#modal-confirm').addEventListener('click', async () => {
+      if (!pendingDelete) return;
+      const branches = pendingDelete.map((b) => ({ name: b.name, type: b.type }));
+      closeModal();
+      let data;
+      try {
+        data = await api('POST', '/api/branches/delete', { repoPath: REPO.repoPath, branches });
+      } catch { return; }
+      const results = (data.results) || [];
+      const okCount = results.filter((r) => r.success).length;
+
+      // Inline results panel
+      $('#branch-results').style.display = 'block';
+      $('#branch-results').innerHTML =
+        '<div class="card-head"><h3>Deletion results</h3><span class="hint">' + okCount + '/' + results.length + ' succeeded</span></div>' +
+        results.map((r) =>
+          '<div class="result-row">' +
+          (r.success
+            ? '<span class="ok">✔</span>'
+            : '<span class="fail">✘</span>') +
+          '<span>' + esc(r.name) + '</span>' +
+          (r.error ? '<span class="err">' + esc(r.error) + '</span>' : '') +
+          '</div>'
+        ).join('');
+
+      toast(okCount + ' branch' + (okCount === 1 ? '' : 'es') + ' deleted', okCount === results.length ? 'success' : 'info');
+      selected.clear();
+      updateFloatBar();
+      // Auto-refresh the list (keep the results panel visible).
+      const branchesData = await api('POST', '/api/branches', { repoPath: REPO.repoPath }).catch(() => null);
+      if (branchesData) { branchData = branchesData; renderBranches(); }
+    });
+
+    // ============================================================
+    // STASHES
+    // ============================================================
+    async function loadStashes() {
+      loaded.stashes = true;
+      $('#stash-list').innerHTML = loadingHTML('Loading stashes…');
+      $('#drop-all-confirm').value = '';
+      $('#drop-all-btn').disabled = true;
+      let stashes;
+      try { stashes = await api('POST', '/api/stashes', { repoPath: REPO.repoPath }); } catch {
+        $('#stash-list').innerHTML = '<div class="empty"><div class="big">Could not load stashes</div></div>';
+        return;
+      }
+      renderStashes(stashes);
+    }
+
+    function renderStashes(stashes) {
+      if (!stashes || !stashes.length) {
+        $('#stash-list').innerHTML =
+          '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>' +
+          '<div class="big">No stashes</div>Your stash stack is empty.</div>';
+        $('#drop-all-btn').disabled = true;
+        return;
+      }
+      $('#stash-list').innerHTML = stashes.map((s) =>
+        '<div class="stash-card">' +
+        '<span class="idx">stash@{' + s.index + '}</span>' +
+        '<div class="body"><div class="msg">' + esc(s.message || '(no message)') + '</div>' +
+        '<div class="meta">' + esc(s.date || '') + (s.hash ? ' · <span class="mono">' + esc(s.hash) + '</span>' : '') + '</div></div>' +
+        '<div class="actions">' +
+        '<button class="btn green" data-act="apply" data-idx="' + s.index + '">Apply</button>' +
+        '<button class="btn" data-act="pop" data-idx="' + s.index + '">Pop</button>' +
+        '<button class="btn danger" data-act="drop" data-idx="' + s.index + '">Drop</button>' +
+        '</div></div>'
+      ).join('');
+
+      $$('#stash-list [data-act]').forEach((btn) => {
+        btn.addEventListener('click', () => stashAction(btn.dataset.act, parseInt(btn.dataset.idx, 10)));
+      });
+    }
+
+    const STASH_VERB = { apply: 'applied', pop: 'popped', drop: 'dropped' };
+    async function stashAction(act, index) {
+      try {
+        await api('POST', '/api/stashes/' + act, { repoPath: REPO.repoPath, index });
+      } catch { return; }
+      toast('Stash@{' + index + '} ' + STASH_VERB[act], 'success');
+      loadStashes();
+    }
+
+    // Drop-all typed confirmation
+    $('#drop-all-confirm').addEventListener('input', (e) => {
+      $('#drop-all-btn').disabled = e.target.value.trim().toLowerCase() !== 'drop all';
+    });
+    $('#drop-all-btn').addEventListener('click', async () => {
+      if ($('#drop-all-btn').disabled) return;
+      try { await api('POST', '/api/stashes/drop-all', { repoPath: REPO.repoPath }); } catch { return; }
+      toast('All stashes dropped', 'success');
+      loadStashes();
+    });
+
+    // ============================================================
+    // PROJECT SWITCHER DRAWER
+    // ============================================================
+    function openDrawer() {
+      $('#drawer').classList.add('show');
+      $('#drawer-overlay').classList.add('show');
+    }
+    function closeDrawer() {
+      $('#drawer').classList.remove('show');
+      $('#drawer-overlay').classList.remove('show');
+    }
+    $('#switch-project-btn').addEventListener('click', openDrawer);
+    $('#drawer-close').addEventListener('click', closeDrawer);
+    $('#drawer-overlay').addEventListener('click', closeDrawer);
+
+    let scannedRepos = [];
+    $('#scan-btn').addEventListener('click', async () => {
+      $('#scan-results').innerHTML = loadingHTML('Scanning home directory…');
+      let repos;
+      try { repos = await api('GET', '/api/scan-repos'); } catch { repos = []; }
+      scannedRepos = repos || [];
+      renderScanResults();
+    });
+
+    function renderScanResults() {
+      if (!scannedRepos.length) {
+        $('#scan-results').innerHTML = '<div class="empty"><div class="big">No repositories found</div>No git repos under your home directory (depth 4).</div>';
+        return;
+      }
+      $('#scan-results').innerHTML =
+        '<p style="color:var(--muted);font-size:12px;margin-bottom:10px;">' + scannedRepos.length + ' repositories found</p>' +
+        scannedRepos.map((r, i) => {
+          const active = REPO && r.path === REPO.repoPath;
+          return '<div class="repo-row' + (active ? ' active' : '') + '" data-i="' + i + '">' +
+            '<div class="rn">' + esc(r.name) + (active ? '<span class="cur-tag">current</span>' : '') + '</div>' +
+            '<div class="rp">' + esc(r.path) + '</div></div>';
+        }).join('');
+      $$('#scan-results .repo-row').forEach((row) => {
+        row.addEventListener('click', () => switchRepo(scannedRepos[parseInt(row.dataset.i, 10)]));
+      });
+    }
+
+    async function switchRepo(repo) {
+      if (!repo || (REPO && repo.path === REPO.repoPath)) { closeDrawer(); return; }
+      try { await api('POST', '/api/switch-repo', { repoPath: repo.path }); } catch { return; }
+      REPO = { repoPath: repo.path, name: repo.name };
+      setHeader();
+      closeDrawer();
+      toast('Switched to ' + repo.name, 'success');
+      // Reset & reload the git-backed sections.
+      loaded.branches = false;
+      loaded.stashes = false;
+      branchData = null;
+      selected.clear();
+      updateFloatBar();
+      const active = $('.section.active').id;
+      if (active === 'branches') loadBranches();
+      else if (active === 'stashes') loadStashes();
+    }
+
+    // ---------- Header ----------
+    function setHeader() {
+      $('#header-repo-name').textContent = REPO ? REPO.name : 'unknown';
+      $('#header-repo-path').textContent = REPO ? REPO.repoPath : '';
+    }
+
+    // ---------- Keyboard ----------
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if ($('#modal-wrap').classList.contains('show')) closeModal();
+        else if ($('#drawer').classList.contains('show')) closeDrawer();
+      }
+    });
+
+    // ============================================================
+    // BOOT — current repo first, then everything else
+    // ============================================================
+    (async function boot() {
+      try {
+        REPO = await api('GET', '/api/current-repo');
+      } catch {
+        REPO = { repoPath: '', name: 'unknown' };
+      }
+      setHeader();
+      loadDashboard();
+    })();
+  })();
+  </script>
+</body>
+</html>
