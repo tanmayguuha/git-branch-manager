@@ -3,41 +3,17 @@
 // Thin wrapper around the git CLI. Every call is scoped to a repo path.
 
 const { execFile } = require('child_process');
-const path = require('path');
-const { logCommand } = require('./store');
 
 // ASCII unit separator — never appears in commit messages, safe field delimiter.
 const SEP = '\x1f';
 
-// Subcommands that change state — these are worth recording in the action log.
-// devtrack's own read polls (status, log, for-each-ref…) are intentionally skipped.
-const MUTATING = new Set([
-  'push', 'commit', 'merge', 'rebase', 'reset', 'checkout', 'switch',
-  'pull', 'cherry-pick', 'revert', 'tag', 'clean',
-]);
-function isMutating(args) {
-  if (args[0] === 'branch') return args.some((a) => /^-[dDm]$/.test(a));
-  if (args[0] === 'stash') return ['drop', 'apply', 'pop', 'clear', 'push', 'save'].includes(args[1]);
-  return MUTATING.has(args[0]);
-}
-
-function git(repoPath, args, { timeout = 8000, now = Date.now() } = {}) {
+function git(repoPath, args, { timeout = 8000 } = {}) {
   return new Promise((resolve, reject) => {
     execFile(
       'git',
       ['-C', repoPath, ...args],
       { timeout, maxBuffer: 10 * 1024 * 1024 },
       (err, stdout, stderr) => {
-        if (isMutating(args)) {
-          logCommand({
-            repo: path.basename(repoPath),
-            repoPath,
-            command: 'git ' + args.join(' '),
-            success: !err,
-            error: err ? (stderr || err.message || '').toString().trim().split('\n')[0] : null,
-            time: now,
-          });
-        }
         if (err) {
           err.stderr = (stderr || '').toString();
           return reject(err);

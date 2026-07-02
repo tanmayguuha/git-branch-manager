@@ -9,6 +9,7 @@ const { readPings, sessionsFor } = require('../tracker');
 const store = require('../store');
 const system = require('../system');
 const git = require('../git');
+const lint = require('../lint');
 
 const router = express.Router();
 
@@ -308,11 +309,17 @@ router.post('/notes/save', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// Action / command audit log
+// ESLint issues
 // ---------------------------------------------------------------------------
 
-router.get('/commands', (req, res) => {
-  res.json({ commands: store.readCommands() });
+router.post('/lint', async (req, res) => {
+  const repoPath = pickRepo(req);
+  try {
+    const results = await lint.runEslint(repoPath, req.body && req.body.path);
+    res.json(lint.summarize(results, repoPath));
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'lint failed' });
+  }
 });
 
 // ---------------------------------------------------------------------------

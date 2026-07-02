@@ -493,17 +493,6 @@
     .input.full { width: 100%; min-width: 0; }
     select.input { cursor: pointer; }
 
-    /* ---------- Code output block ---------- */
-    .output-block {
-      position: relative; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 16px; margin-top: 4px;
-    }
-    .output-block pre {
-      font-family: var(--mono); font-size: 12.5px; line-height: 1.7; color: var(--text);
-      white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow-y: auto;
-    }
-    .output-block .copy-float { position: absolute; top: 12px; right: 12px; }
-
     /* ---------- Repo status / standup cards ---------- */
     .repo-block {
       background: var(--surface); border: 1px solid var(--border);
@@ -546,14 +535,26 @@
     }
     .port-row .lock-badge.current { color: var(--accent); background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.3); }
 
-    /* ---------- Activity log ---------- */
-    .log-row { display: flex; gap: 12px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); }
-    .log-row:last-child { border-bottom: none; }
-    .log-row .lt { color: var(--muted); font-size: 11.5px; width: 130px; flex-shrink: 0; }
-    .log-row .lc { font-family: var(--mono); font-size: 12.5px; flex: 1; word-break: break-all; }
-    .log-row .lr { font-size: 11px; flex-shrink: 0; }
-    .log-row .lr.ok { color: var(--green); }
-    .log-row .lr.fail { color: var(--red); }
+    /* ---------- ESLint issues ---------- */
+    .stat-err { color: var(--red); font-weight: 600; }
+    .stat-warn { color: var(--amber); font-weight: 600; }
+    .lint-file {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
+    }
+    .lint-file-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .lint-file-head .lf-path { font-size: 13px; font-weight: 600; }
+    .lint-file-head .lf-counts { font-size: 12px; display: flex; gap: 8px; flex-shrink: 0; }
+    .lint-msg {
+      display: flex; gap: 10px; align-items: baseline; padding: 5px 0;
+      border-top: 1px solid rgba(48,54,61,0.5); font-size: 12.5px;
+    }
+    .lint-msg:first-of-type { border-top: none; }
+    .lint-msg .lm-loc { color: var(--muted); font-size: 11.5px; width: 60px; flex-shrink: 0; }
+    .lint-msg .lm-text { flex: 1; }
+    .lint-msg.error .lm-text { color: var(--text); }
+    .lint-msg.warning .lm-text { color: var(--muted); }
+    .lint-msg .lm-rule { color: var(--muted); font-size: 11px; flex-shrink: 0; }
 
     .note-badge { display: inline-flex; margin-left: 6px; color: var(--amber); vertical-align: middle; }
     .note-badge svg { width: 13px; height: 13px; }
@@ -651,17 +652,13 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
       <span class="tip">Branch notes</span>
     </button>
-    <button class="nav-btn" data-section="templates" aria-label="Templates">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>
-      <span class="tip">PR / commit templates</span>
+    <button class="nav-btn" data-section="eslint" aria-label="ESLint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M8 12H4M20 12h-4M10 3l1 3M14 3l-1 3M4 8l3 2M20 8l-3 2M4 18l3-2M20 18l-3-2"/></svg>
+      <span class="tip">ESLint issues</span>
     </button>
     <button class="nav-btn" data-section="ports" aria-label="Ports">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>
       <span class="tip">Port manager</span>
-    </button>
-    <button class="nav-btn" data-section="commands" aria-label="Activity log">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg>
-      <span class="tip">Activity log</span>
     </button>
   </nav>
 
@@ -812,56 +809,20 @@
       <div id="notes-list"></div>
     </section>
 
-    <!-- ============ TEMPLATES ============ -->
-    <section class="section" id="templates">
-      <h2 class="title">PR / commit templates</h2>
-      <p class="subtitle">Fill the blanks, copy a clean PR description or commit message.</p>
-      <div class="grid-2">
-        <div class="card">
-          <div class="field">
-            <label class="field-label">Type</label>
-            <div class="segmented" id="tpl-type">
-              <button data-type="pr" class="active">Pull request</button>
-              <button data-type="commit">Commit</button>
-            </div>
-          </div>
-          <div class="field">
-            <label class="field-label">Change type</label>
-            <select class="input full" id="tpl-kind">
-              <option value="feat">feat — a new feature</option>
-              <option value="fix">fix — a bug fix</option>
-              <option value="refactor">refactor — code change, no behaviour change</option>
-              <option value="docs">docs — documentation only</option>
-              <option value="test">test — adding/fixing tests</option>
-              <option value="chore">chore — tooling / deps / housekeeping</option>
-              <option value="perf">perf — performance improvement</option>
-            </select>
-          </div>
-          <div class="field">
-            <label class="field-label">Ticket / issue (optional)</label>
-            <input class="input full" id="tpl-ticket" placeholder="JIRA-123, #45…" />
-          </div>
-          <div class="field">
-            <label class="field-label">Scope (optional)</label>
-            <input class="input full" id="tpl-scope" placeholder="auth, api, ui…" />
-          </div>
-          <div class="field">
-            <label class="field-label">Summary</label>
-            <input class="input full" id="tpl-summary" placeholder="short, imperative — add password reset flow" />
-          </div>
-          <div class="field" id="tpl-details-field">
-            <label class="field-label">Details (one bullet per line)</label>
-            <textarea class="textarea" id="tpl-details" placeholder="what changed&#10;why it changed&#10;anything reviewers should know"></textarea>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-head"><h3>Preview</h3><span class="hint" id="tpl-branch-hint"></span></div>
-          <div class="output-block">
-            <button class="btn icon-btn copy-float" id="tpl-copy" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
-            <pre id="tpl-output"></pre>
-          </div>
-        </div>
+    <!-- ============ ESLINT ============ -->
+    <section class="section" id="eslint">
+      <h2 class="title">ESLint issues</h2>
+      <p class="subtitle">Lint the current repository — the whole thing, or just one file / folder.</p>
+      <div class="toolbar">
+        <input class="input" id="eslint-path" placeholder="Whole repo (leave blank) or a relative path, e.g. src/routes/api.js" style="flex:1;min-width:220px;" />
+        <button class="btn primary" id="eslint-scan-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+          Run ESLint
+        </button>
+        <span class="grow"></span>
+        <span class="stat-chip" id="eslint-summary" style="color:var(--muted);font-size:13px;"></span>
       </div>
+      <div id="eslint-list"></div>
     </section>
 
     <!-- ============ PORTS ============ -->
@@ -877,18 +838,6 @@
         <span class="stat-chip" id="ports-summary" style="color:var(--muted);font-size:13px;"></span>
       </div>
       <div id="ports-list"></div>
-    </section>
-
-    <!-- ============ ACTIVITY LOG ============ -->
-    <section class="section" id="commands">
-      <h2 class="title">Activity log</h2>
-      <p class="subtitle">Git actions devtrack has run on your behalf — deletes, stashes, pushes.</p>
-      <div class="toolbar">
-        <button class="btn" id="commands-refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>Refresh</button>
-        <span class="grow"></span>
-        <input class="input" id="commands-filter" placeholder="filter…" />
-      </div>
-      <div class="card" id="commands-list"></div>
     </section>
   </main>
 
@@ -1067,9 +1016,8 @@
         status: initStatus,
         standup: initStandup,
         notes: loadNotes,
-        templates: initTemplates,
+        eslint: initEslint,
         ports: loadPorts,
-        commands: loadCommands,
       })[sec];
     }
     function openSection(sec) {
@@ -1420,7 +1368,11 @@
       ).join('');
 
       $$('#stash-list [data-act]').forEach((btn) => {
-        btn.addEventListener('click', () => stashAction(btn.dataset.act, parseInt(btn.dataset.idx, 10)));
+        btn.addEventListener('click', () => {
+          const index = parseInt(btn.dataset.idx, 10);
+          if (btn.dataset.act === 'drop') confirmStashDrop(index);
+          else stashAction(btn.dataset.act, index);
+        });
       });
       $$('#stash-list [data-view]').forEach((btn) => {
         btn.addEventListener('click', () => openStashReview(parseInt(btn.dataset.view, 10)));
@@ -1597,6 +1549,18 @@
       loadStashes();
     }
 
+    // Dropping a stash is irreversible, so route it through the confirm modal
+    // instead of firing straight from the list (unlike apply/pop, which aren't).
+    function confirmStashDrop(index) {
+      const meta = stashCache.find((s) => s.index === index) || {};
+      confirmAction({
+        title: 'Drop stash@{' + index + '}?',
+        text: 'This permanently deletes this stash' + (meta.message ? ' — "' + meta.message + '"' : '') + '. This cannot be undone.',
+        confirmLabel: 'Drop stash',
+        onConfirm: () => stashAction('drop', index),
+      });
+    }
+
     // Drop-all typed confirmation
     $('#drop-all-confirm').addEventListener('input', (e) => {
       $('#drop-all-btn').disabled = e.target.value.trim().toLowerCase() !== 'drop all';
@@ -1768,54 +1732,6 @@
     });
 
     // ============================================================
-    // PR / COMMIT TEMPLATES
-    // ============================================================
-    function initTemplates() {
-      let type = 'pr';
-      $$('#tpl-type button').forEach((b) => {
-        b.addEventListener('click', () => {
-          type = b.dataset.type;
-          $$('#tpl-type button').forEach((x) => x.classList.toggle('active', x === b));
-          $('#tpl-details-field').querySelector('.field-label').textContent =
-            type === 'pr' ? 'Details (one bullet per line)' : 'Body (one line per paragraph)';
-          render();
-        });
-      });
-      ['tpl-kind', 'tpl-ticket', 'tpl-scope', 'tpl-summary', 'tpl-details'].forEach((id) => {
-        $('#' + id).addEventListener('input', render);
-      });
-      $('#tpl-copy').addEventListener('click', () => copyText($('#tpl-output').textContent));
-
-      function render() {
-        const kind = $('#tpl-kind').value;
-        const scope = $('#tpl-scope').value.trim();
-        const ticket = $('#tpl-ticket').value.trim();
-        const summary = $('#tpl-summary').value.trim() || 'short summary of the change';
-        const details = $('#tpl-details').value.split('\n').map((l) => l.trim()).filter(Boolean);
-        const head = kind + (scope ? '(' + scope + ')' : '') + ': ' + summary;
-        let out;
-        if (type === 'commit') {
-          out = head;
-          if (details.length) out += '\n\n' + details.map((d) => '- ' + d).join('\n');
-          if (ticket) out += '\n\nRefs: ' + ticket;
-        } else {
-          out = '## ' + head + '\n\n';
-          out += '### What\n' + (details.length ? details.map((d) => '- ' + d).join('\n') : '- ' + summary) + '\n\n';
-          out += '### Why\n- \n\n';
-          out += '### Testing\n- [ ] manually verified\n- [ ] tests added / updated\n';
-          if (ticket) out += '\nCloses ' + ticket + '\n';
-          if (REPO && branchData && branchData.current) out += '\n_Branch: `' + branchData.current + '`_\n';
-        }
-        $('#tpl-output').textContent = out;
-      }
-      // Pull the current branch in for the PR footer, if we have it.
-      api('POST', '/api/repo/info', { repoPath: REPO.repoPath })
-        .then((info) => { $('#tpl-branch-hint').textContent = info && info.current ? 'on ' + info.current : ''; })
-        .catch(() => {});
-      render();
-    }
-
-    // ============================================================
     // PORT MANAGER
     // ============================================================
     function initPortsControls() {
@@ -1900,44 +1816,53 @@
     }
 
     // ============================================================
-    // ACTIVITY LOG
+    // ESLINT ISSUES
     // ============================================================
-    let commandsCache = [];
-    function initCommandsControls() {
-      $('#commands-refresh').addEventListener('click', loadCommands);
-      $('#commands-filter').addEventListener('input', renderCommands);
+    function initEslint() {
+      $('#eslint-scan-btn').addEventListener('click', loadLint);
+      $('#eslint-path').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadLint(); });
     }
-    async function loadCommands() {
-      $('#commands-list').innerHTML = loadingHTML('Loading log…');
+    async function loadLint() {
+      const target = $('#eslint-path').value.trim();
+      $('#eslint-list').innerHTML = loadingHTML(target ? 'Linting ' + target + '…' : 'Running ESLint…');
+      $('#eslint-summary').textContent = '';
       let data;
-      try { data = await api('GET', '/api/commands'); } catch {
-        $('#commands-list').innerHTML = '<div class="empty"><div class="big">Could not load log</div></div>';
+      try {
+        data = await api('POST', '/api/lint', { repoPath: REPO.repoPath, path: target });
+      } catch (err) {
+        $('#eslint-list').innerHTML = '<div class="empty"><div class="big">Could not run ESLint</div>' + esc(err.message || '') + '</div>';
         return;
       }
-      commandsCache = data.commands || [];
-      renderCommands();
+      renderLint(data);
     }
-    function renderCommands() {
-      const filter = $('#commands-filter').value.trim().toLowerCase();
-      let rows = commandsCache;
-      if (filter) rows = rows.filter((c) => (c.command + ' ' + c.repo).toLowerCase().includes(filter));
-      if (!rows.length) {
-        $('#commands-list').innerHTML = '<div class="empty"><div class="big">' +
-          (commandsCache.length ? 'Nothing matches the filter' : 'No actions logged yet') + '</div>' +
-          (commandsCache.length ? '' : 'Delete a branch or manage a stash and it shows up here.') + '</div>';
+    function renderLint(data) {
+      const files = data.files || [];
+      if (!files.length) {
+        $('#eslint-summary').textContent = data.filesLinted ? data.filesLinted + ' files linted, 0 issues' : '';
+        $('#eslint-list').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg>' +
+          '<div class="big">No issues found</div>ESLint didn’t flag anything in this project.</div>';
         return;
       }
-      $('#commands-list').innerHTML = rows.map((c) =>
-        '<div class="log-row">' +
-        '<span class="lt">' + esc(fmtStamp(c.time)) + '</span>' +
-        '<span class="lc">' + esc(c.command) + ' <span style="color:var(--muted);">· ' + esc(c.repo) + '</span></span>' +
-        '<span class="lr ' + (c.success ? 'ok' : 'fail') + '" title="' + esc(c.error || '') + '">' + (c.success ? '✔' : '✘') + '</span>' +
+      $('#eslint-summary').innerHTML =
+        '<span class="stat-err">' + data.errorCount + ' error' + (data.errorCount === 1 ? '' : 's') + '</span> · ' +
+        '<span class="stat-warn">' + data.warningCount + ' warning' + (data.warningCount === 1 ? '' : 's') + '</span> · ' +
+        files.length + ' file' + (files.length === 1 ? '' : 's') + ' with issues';
+      $('#eslint-list').innerHTML = files.map((f) =>
+        '<div class="lint-file">' +
+        '<div class="lint-file-head"><span class="lf-path mono">' + esc(f.path) + '</span>' +
+        '<span class="lf-counts">' +
+        (f.errorCount ? '<span class="stat-err">' + f.errorCount + ' err</span>' : '') +
+        (f.warningCount ? '<span class="stat-warn">' + f.warningCount + ' warn</span>' : '') +
+        '</span></div>' +
+        f.messages.map((m) =>
+          '<div class="lint-msg ' + m.severity + '">' +
+          '<span class="lm-loc mono">' + m.line + ':' + m.column + '</span>' +
+          '<span class="lm-text">' + esc(m.message) + '</span>' +
+          (m.ruleId ? '<span class="lm-rule mono">' + esc(m.ruleId) + '</span>' : '') +
+          '</div>'
+        ).join('') +
         '</div>'
       ).join('');
-    }
-    function fmtStamp(ts) {
-      try { return new Date(ts).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-      catch { return ''; }
     }
 
     // ============================================================
@@ -2078,7 +2003,6 @@
 
     // Wire the always-present controls for the button-driven sections once.
     initPortsControls();
-    initCommandsControls();
 
     // ============================================================
     // PROJECT SWITCHER DRAWER

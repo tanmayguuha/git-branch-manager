@@ -1,8 +1,7 @@
 'use strict';
 
 // Small JSON-file persistence for things that outlive a single request:
-// per-branch notes and an audit log of mutating actions devtrack performs.
-// Mirrors the dependency-free, fail-soft style of tracker.js.
+// per-branch notes. Mirrors the dependency-free, fail-soft style of tracker.js.
 
 const fs = require('fs');
 const os = require('os');
@@ -10,9 +9,6 @@ const path = require('path');
 
 const DATA_DIR = path.join(os.homedir(), '.devtrack');
 const NOTES_FILE = path.join(DATA_DIR, 'notes.json');
-const COMMANDS_FILE = path.join(DATA_DIR, 'commands.json');
-
-const MAX_COMMANDS = 500;
 
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -65,16 +61,4 @@ function setNote(repoPath, branch, text, now) {
   writeJSON(NOTES_FILE, all);
 }
 
-// ---------- Action / command audit log ----------
-
-function logCommand(entry) {
-  const list = readJSON(COMMANDS_FILE, []);
-  list.push(entry);
-  writeJSON(COMMANDS_FILE, list.slice(-MAX_COMMANDS));
-}
-
-function readCommands() {
-  return readJSON(COMMANDS_FILE, []).slice().reverse(); // newest first
-}
-
-module.exports = { getNotes, setNote, logCommand, readCommands };
+module.exports = { getNotes, setNote };
