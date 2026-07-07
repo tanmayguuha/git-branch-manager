@@ -1,2 +1,21 @@
 node_modules/
 .env
+.env.local
+.env.*.local
+
+# logs
+npm-debug.log*
+logs/
+*.log
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# coverage / build output
+coverage/
+dist/
+build/
+

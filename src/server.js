@@ -23,7 +23,8 @@ function startServer(port = process.env.DEVTRACK_PORT || 7700, cb) {
 }
 
 if (require.main === module) {
-  startServer(7700, () => console.log('devtrack listening on http://localhost:7700'));
+  const port = process.env.DEVTRACK_PORT || 7700;
+  startServer(port, () => console.log('devtrack listening on http://localhost:' + port));
 }
 
 module.exports = startServer;

@@ -9,31 +9,44 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
-      --green: #3fb950;
-      --amber: #d29922;
-      --red: #f85149;
-      --purple: #bc8cff;
-      --sidebar-w: 60px;
-      --sidebar-expanded: 220px;
-      --header-h: 60px;
+      --bg: #0a0e27;
+      --bg-elev: #111629;
+      --surface: #16213e;
+      --surface-2: #1d2d52;
+      --border: #2d3e5f;
+      --border-strong: #4a5f7f;
+      --text: #f5f7fc;
+      --muted: #8896b3;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --sidebar-w: 68px;
+      --sidebar-expanded: 256px;
+      --header-h: 68px;
+      --radius: 10px;
+      --shadow: 0 4px 16px rgba(0,0,0,0.25), 0 12px 32px rgba(0,0,0,0.35);
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: var(--bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(1400px 800px at 70% -5%, rgba(59,130,246,0.05), transparent 45%),
+        radial-gradient(1200px 700px at 15% 120%, rgba(37,99,235,0.04), transparent 50%),
+        var(--bg);
+      background-attachment: fixed;
       color: var(--text);
       font-size: 14px;
-      line-height: 1.5;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: 0.3px;
     }
 
     .mono { font-family: var(--mono); }
@@ -45,54 +58,63 @@
       position: fixed;
       top: 0; left: 0; bottom: 0;
       width: var(--sidebar-w);
-      background: var(--surface);
-      border-right: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(22, 33, 62, 0.95) 0%, rgba(10, 14, 39, 0.9) 100%);
+      border-right: 2px solid var(--border);
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      padding: 14px 10px 0;
-      gap: 6px;
+      padding: 16px 12px 0;
+      gap: 8px;
       z-index: 40;
       overflow: hidden;
-      transition: width .2s ease, box-shadow .2s ease;
+      transition: width .3s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow .3s ease;
     }
     .sidebar:hover {
       width: var(--sidebar-expanded);
-      box-shadow: 6px 0 28px rgba(0,0,0,0.45);
+      box-shadow: 12px 0 40px rgba(0,0,0,0.4);
     }
     .sidebar .logo {
-      width: 34px; height: 34px; flex-shrink: 0;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
+      width: 40px; height: 40px; flex-shrink: 0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
       display: flex; align-items: center; justify-content: center;
-      font-weight: 700; color: #0d1117; font-size: 16px;
-      margin: 0 0 12px 3px;
+      font-weight: 800; color: var(--bg); font-size: 18px;
+      margin: 0 0 16px 2px;
+      box-shadow: 0 4px 12px rgba(88,166,255,0.3);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .sidebar .logo:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(88,166,255,0.4);
     }
     .nav-btn {
-      width: 100%; height: 40px;
+      width: 100%; height: 44px;
       display: flex; align-items: center; justify-content: flex-start;
       gap: 14px;
-      padding: 0 11px;
-      border-radius: 8px;
+      padding: 0 12px;
+      border-radius: 10px;
       background: transparent;
       border: none;
       color: var(--muted);
-      transition: background .15s, color .15s;
+      transition: background .2s ease, color .2s ease;
       position: relative;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
     }
-    .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-    .nav-btn.active { color: var(--accent); background: rgba(88,166,255,0.12); }
+    .nav-btn:hover { background: rgba(88,166,255,0.08); color: var(--text); }
+    .nav-btn.active { color: var(--accent); background: rgba(88,166,255,0.15); }
     .nav-btn.active::before {
-      content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px;
-      width: 3px; border-radius: 3px; background: var(--accent);
+      content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px;
+      width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-2));
     }
-    .nav-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .nav-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
     .nav-btn .tip {
       white-space: nowrap;
       font-size: 13px; font-weight: 500;
       color: inherit;
       opacity: 0;
-      transition: opacity .15s ease;
+      transition: opacity .2s ease;
     }
     .sidebar:hover .nav-btn .tip { opacity: 1; }
 
@@ -100,14 +122,16 @@
       position: fixed;
       top: 0; left: var(--sidebar-w); right: 0;
       height: var(--header-h);
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 12px;
-      padding: 0 20px;
+      background: linear-gradient(180deg, rgba(16, 22, 62, 0.97) 0%, rgba(13, 17, 39, 0.95) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 24px;
       z-index: 30;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
     }
-    .header .folder-ico { color: var(--accent); flex-shrink: 0; }
-    .header .repo-name { font-weight: 600; font-size: 15px; }
+    .header .folder-ico { color: var(--accent); flex-shrink: 0; opacity: 0.9; }
+    .header .repo-name { font-weight: 700; font-size: 16px; letter-spacing: 0.2px; }
     .header .repo-path {
       color: var(--muted); font-size: 12px;
       max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -117,59 +141,121 @@
     main {
       margin-left: var(--sidebar-w);
       margin-top: var(--header-h);
-      padding: 28px 32px 80px;
-      max-width: 1240px;
+      padding: 36px 48px 100px;
+      width: calc(100% - var(--sidebar-w));
+      box-sizing: border-box;
     }
 
     .section { display: none; }
-    .section.active { display: block; animation: fade .25s ease; }
-    @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .section.active { display: block; animation: fadeIn .3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-    h2.title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
-    .subtitle { color: var(--muted); margin-bottom: 22px; font-size: 13px; }
+    h2.title { font-size: 28px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; }
+    .subtitle { color: var(--muted); margin-bottom: 28px; font-size: 14px; line-height: 1.6; }
 
     /* ---------- Buttons ---------- */
     .btn {
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 7px 13px;
-      border-radius: 7px;
-      font-size: 13px; font-weight: 500;
-      display: inline-flex; align-items: center; gap: 7px;
-      transition: background .15s, border-color .15s, opacity .15s;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all .2s cubic-bezier(0.2, 0.9, 0.3, 1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
     }
-    .btn:hover { background: #1c2330; border-color: #444c56; }
-    .btn svg { width: 15px; height: 15px; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
-    .btn.primary:hover { background: #6cb1ff; }
-    .btn.danger { color: var(--red); border-color: rgba(248,81,73,0.4); }
-    .btn.danger:hover { background: rgba(248,81,73,0.12); border-color: var(--red); }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn svg { width: 16px; height: 16px; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: white; font-weight: 700; }
+    .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(59,130,246,0.3); }
+    .btn.danger { color: var(--red); border-color: rgba(248,81,73,0.5); }
+    .btn.danger:hover { background: rgba(248,81,73,0.15); border-color: var(--red); }
     .btn.danger.solid { background: var(--red); color: #fff; border-color: var(--red); }
-    .btn.danger.solid:hover { background: #ff6258; }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.green { color: var(--green); border-color: rgba(63,185,80,0.4); }
-    .btn.green:hover { background: rgba(63,185,80,0.12); }
+    .btn.danger.solid:hover { background: #ff7369; border-color: #ff7369; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(248,81,73,0.25); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .btn.green { color: var(--green); border-color: rgba(63,185,80,0.5); }
+    .btn.green:hover { background: rgba(63,185,80,0.15); border-color: var(--green); }
 
     /* ---------- Cards ---------- */
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
+      background: linear-gradient(135deg, rgba(22, 33, 62, 0.5) 0%, rgba(16, 22, 52, 0.4) 100%);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      backdrop-filter: blur(10px);
+      transition: all .3s cubic-bezier(0.2, 0.9, 0.3, 1);
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(59,130,246,0.15);
+      transform: translateY(-2px);
     }
 
     /* ---------- Dashboard ---------- */
     .stat-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      gap: 20px; margin-bottom: 36px; width: 100%;
     }
-    .stat-card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-    .stat-card .value { font-size: 26px; font-weight: 700; margin-top: 8px; }
-    .stat-card .value.mono { font-size: 23px; }
-    .stat-card .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
-    .stat-card .ico { float: right; opacity: .5; }
+    .stat-card {
+      position: relative; overflow: hidden;
+      transition: all .2s cubic-bezier(0.2, 0.9, 0.3, 1);
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; inset: 0 auto 0 0; width: 4px;
+      background: linear-gradient(180deg, var(--sc-accent, var(--accent)), rgba(59,130,246,0.3));
+      opacity: 0.95;
+    }
+    .stat-card[data-goto] { cursor: pointer; }
+    .stat-card[data-goto]:hover { border-color: var(--border-strong); transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,0.2); }
+    .stat-card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; padding-right: 40px; }
+    .stat-card .value { font-size: 28px; font-weight: 800; margin-top: 12px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 40px; letter-spacing: -0.5px; }
+    .stat-card .value.mono { font-size: 24px; }
+    .stat-card .value.accent { color: var(--sc-accent, var(--accent)); }
+    .stat-card .sub { color: var(--muted); font-size: 13px; margin-top: 8px; }
+    .stat-card .ico {
+      position: absolute; top: 18px; right: 18px; opacity: 0.2;
+      color: var(--sc-accent, var(--accent));
+    }
+    .stat-card .ico svg { width: 28px; height: 28px; }
 
-    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-bottom: 22px; }
+    /* ---------- Dashboard action / commit rows ---------- */
+    .dash-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.015); margin-bottom: 8px;
+    }
+    .dash-row:last-child { margin-bottom: 0; }
+    .dash-row .dr-ico {
+      flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(106,163,255,0.12); color: var(--accent);
+    }
+    .dash-row .dr-ico svg { width: 16px; height: 16px; }
+    .dash-row .dr-ico.green { background: rgba(63,185,80,0.12); color: var(--green); }
+    .dash-row .dr-ico.amber { background: rgba(227,179,65,0.12); color: var(--amber); }
+    .dash-row .dr-ico.purple { background: rgba(188,140,255,0.12); color: var(--purple); }
+    .dash-row .dr-body { flex: 1; min-width: 0; }
+    .dash-row .dr-title { font-size: 13px; font-weight: 500; }
+    .dash-row .dr-sub { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+    .dash-row .btn { flex-shrink: 0; padding: 5px 11px; font-size: 12px; }
+    .dash-commit {
+      display: flex; gap: 10px; align-items: baseline; padding: 8px 2px;
+      border-bottom: 1px solid rgba(48,54,61,0.4);
+    }
+    .dash-commit:last-child { border-bottom: none; }
+    .dash-commit .h { font-family: var(--mono); color: var(--amber); font-size: 12px; flex-shrink: 0; }
+    .dash-commit .s { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dash-commit .t { color: var(--muted); font-size: 11px; flex-shrink: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; width: 100%; }
     .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
     .card-head h3 { font-size: 14px; font-weight: 600; }
     .card-head .hint { color: var(--muted); font-size: 12px; }
@@ -191,12 +277,13 @@
 
     table.dt { width: 100%; border-collapse: collapse; }
     table.dt th {
-      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
-      color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border);
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+      color: var(--muted); font-weight: 700; padding: 12px 12px; border-bottom: 2px solid var(--border);
+      background: rgba(13,17,23,0.4);
     }
-    table.dt td { padding: 11px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); font-size: 13px; vertical-align: middle; }
+    table.dt td { padding: 14px 12px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
     table.dt tr:last-child td { border-bottom: none; }
-    table.dt tr:hover td { background: rgba(255,255,255,0.02); }
+    table.dt tr:hover td { background: rgba(88,166,255,0.04); }
     .proj-bar-track { width: 120px; height: 6px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
     .proj-bar { height: 100%; border-radius: 4px; }
 
@@ -209,20 +296,23 @@
     .shell-box .row code { flex: 1; font-family: var(--mono); font-size: 12.5px; color: var(--green); overflow-x: auto; }
     .icon-btn {
       background: transparent; border: 1px solid var(--border); color: var(--muted);
-      border-radius: 6px; padding: 5px; display: inline-flex; transition: .15s; flex-shrink: 0;
+      border-radius: 7px; padding: 7px; display: inline-flex; transition: all .2s ease; flex-shrink: 0;
+      cursor: pointer;
     }
-    .icon-btn:hover { color: var(--text); border-color: #444c56; background: rgba(255,255,255,0.04); }
-    .icon-btn svg { width: 14px; height: 14px; }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: rgba(88,166,255,0.1); }
+    .icon-btn svg { width: 16px; height: 16px; }
 
     /* ---------- Badges / pills ---------- */
     .badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px;
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px;
       border: 1px solid transparent;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
-    .badge.local { color: var(--green); background: rgba(63,185,80,0.12); border-color: rgba(63,185,80,0.3); }
-    .badge.remote { color: var(--amber); background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.3); }
-    .badge.merged { color: var(--purple); background: rgba(188,140,255,0.12); border-color: rgba(188,140,255,0.3); }
+    .badge.local { color: var(--green); background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.4); }
+    .badge.remote { color: var(--amber); background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.4); }
+    .badge.merged { color: var(--purple); background: rgba(139,92,246,0.15); border-color: rgba(139,92,246,0.4); }
     .pill {
       font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 6px;
       background: rgba(255,255,255,0.06); border: 1px solid var(--border);
@@ -243,21 +333,23 @@
     .statusbar .stat-chip b { color: var(--text); font-family: var(--mono); }
 
     /* ---------- Toolbar ---------- */
-    .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .toolbar .grow { flex: 1; }
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; width: 100%; }
+    .toolbar .grow { flex: 1; min-width: 0; }
     .input {
-      background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 7px 11px; border-radius: 7px; font-size: 13px; font-family: var(--mono);
-      min-width: 180px;
+      background: rgba(13, 17, 23, 0.8); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; font-family: inherit;
+      min-width: 200px;
+      transition: all .2s ease;
     }
-    .input:focus { outline: none; border-color: var(--accent); }
+    .input:focus { outline: none; border-color: var(--accent); background: rgba(13, 17, 23, 0.95); box-shadow: 0 0 0 3px rgba(88,166,255,0.1); }
     .input::placeholder { color: var(--muted); }
-    .toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+    .toggle { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; transition: color .2s ease; }
+    .toggle:hover { color: var(--text); }
     .toggle input { display: none; }
-    .toggle .track { width: 34px; height: 18px; border-radius: 20px; background: var(--border); position: relative; transition: .15s; }
-    .toggle .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: .15s; }
-    .toggle input:checked + .track { background: rgba(88,166,255,0.4); }
-    .toggle input:checked + .track::after { left: 18px; background: var(--accent); }
+    .toggle .track { width: 40px; height: 22px; border-radius: 24px; background: var(--border); position: relative; transition: all .3s cubic-bezier(0.2, 0.9, 0.3, 1); border: 1px solid transparent; }
+    .toggle .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); transition: all .3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    .toggle input:checked + .track { background: var(--accent); border-color: var(--accent); }
+    .toggle input:checked + .track::after { left: 20px; background: var(--bg); }
 
     /* ---------- Branch table ---------- */
     .branch-name { font-family: var(--mono); font-size: 13px; }
@@ -311,11 +403,11 @@
 
     /* ---------- Empty / loading ---------- */
     .empty {
-      text-align: center; color: var(--muted); padding: 50px 20px;
-      border: 1px dashed var(--border); border-radius: 12px;
+      text-align: center; color: var(--muted); padding: 60px 24px;
+      border: 2px dashed var(--border); border-radius: 12px;
     }
-    .empty svg { width: 36px; height: 36px; opacity: .5; margin-bottom: 12px; }
-    .empty .big { font-size: 15px; color: var(--text); margin-bottom: 4px; }
+    .empty svg { width: 40px; height: 40px; opacity: 0.4; margin-bottom: 16px; }
+    .empty .big { font-size: 16px; color: var(--text); margin-bottom: 6px; font-weight: 600; }
 
     .loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px; color: var(--muted); }
 
@@ -338,20 +430,23 @@
 
     /* ---------- Drawer ---------- */
     .overlay {
-      position: fixed; inset: 0; background: rgba(1,4,9,0.6); z-index: 60;
-      opacity: 0; pointer-events: none; transition: opacity .2s;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 60;
+      opacity: 0; pointer-events: none; transition: opacity .3s ease;
+      backdrop-filter: blur(4px);
     }
     .overlay.show { opacity: 1; pointer-events: auto; }
     .drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; width: 420px; max-width: 90vw;
-      background: var(--surface); border-left: 1px solid var(--border);
-      z-index: 70; transform: translateX(100%); transition: transform .28s cubic-bezier(.2,.9,.3,1);
+      position: fixed; top: 0; right: 0; bottom: 0; width: 440px; max-width: 90vw;
+      background: linear-gradient(180deg, rgba(22, 33, 62, 0.97) 0%, rgba(10, 14, 39, 0.95) 100%);
+      border-left: 2px solid var(--border);
+      z-index: 70; transform: translateX(100%); transition: transform .3s cubic-bezier(.2,.9,.3,1);
       display: flex; flex-direction: column;
+      box-shadow: -12px 0 40px rgba(0,0,0,0.4);
     }
     .drawer.show { transform: translateX(0); }
-    .drawer .drawer-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
-    .drawer .drawer-head h3 { font-size: 15px; }
-    .drawer .drawer-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+    .drawer .drawer-head { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .drawer .drawer-head h3 { font-size: 16px; font-weight: 700; }
+    .drawer .drawer-body { padding: 18px 24px; overflow-y: auto; flex: 1; }
     .repo-row {
       display: flex; flex-direction: column; gap: 2px;
       padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px;
@@ -366,18 +461,20 @@
     /* ---------- Modal ---------- */
     .modal-wrap {
       position: fixed; inset: 0; z-index: 90; display: none;
-      align-items: center; justify-content: center; background: rgba(1,4,9,0.7); padding: 20px;
+      align-items: center; justify-content: center; background: rgba(0,0,0,0.6); padding: 20px;
+      backdrop-filter: blur(4px);
     }
     .modal-wrap.show { display: flex; }
     .modal {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 24px; width: 460px; max-width: 100%;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6); animation: pop .2s ease;
+      background: linear-gradient(135deg, rgba(22, 33, 62, 0.98) 0%, rgba(16, 22, 52, 0.95) 100%);
+      border: 2px solid var(--border); border-radius: 12px;
+      padding: 28px; width: 480px; max-width: 100%;
+      box-shadow: 0 24px 72px rgba(0,0,0,0.5); animation: popIn .3s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
-    @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
-    .modal h3 { font-size: 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 9px; }
+    @keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+    .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; letter-spacing: -0.3px; }
     .modal h3 .warn-ico { color: var(--red); }
-    .modal p { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .modal p { color: var(--muted); font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
     .modal .list {
       background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
       padding: 10px 12px; margin-bottom: 18px; max-height: 180px; overflow-y: auto;
@@ -454,16 +551,17 @@
     .diffview .dl.meta .c { color: var(--muted); }
 
     /* ---------- Toasts ---------- */
-    #toasts { position: fixed; top: 16px; right: 16px; z-index: 100; display: flex; flex-direction: column; gap: 10px; }
+    #toasts { position: fixed; top: 24px; right: 24px; z-index: 100; display: flex; flex-direction: column; gap: 12px; }
     .toast {
-      background: var(--surface); border: 1px solid var(--border); border-left-width: 3px;
-      border-radius: 9px; padding: 11px 14px; min-width: 240px; max-width: 340px;
-      display: flex; align-items: center; gap: 10px; font-size: 13px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.4); animation: slidein .25s ease;
+      background: linear-gradient(135deg, rgba(22, 33, 62, 0.97) 0%, rgba(16, 22, 52, 0.95) 100%);
+      border: 2px solid var(--border); border-left-width: 5px;
+      border-radius: 10px; padding: 14px 18px; min-width: 280px; max-width: 380px;
+      display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4); animation: slideInRight .3s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
-    .toast.out { animation: slideout .25s ease forwards; }
-    @keyframes slidein { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
-    @keyframes slideout { to { transform: translateX(120%); opacity: 0; } }
+    .toast.out { animation: slideOutRight .3s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+    @keyframes slideInRight { from { transform: translateX(400px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes slideOutRight { to { transform: translateX(400px); opacity: 0; } }
     .toast.success { border-left-color: var(--green); }
     .toast.error { border-left-color: var(--red); }
     .toast.info { border-left-color: var(--accent); }
@@ -473,23 +571,26 @@
     .toast.info .t-ico { color: var(--accent); }
 
     /* ---------- Segmented control ---------- */
-    .segmented { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+    .segmented { display: inline-flex; background: rgba(13,17,23,0.6); border: 1px solid var(--border); border-radius: 8px; padding: 4px; gap: 0; }
     .segmented button {
       background: transparent; border: none; color: var(--muted);
-      padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; transition: .15s;
+      padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; transition: all .2s ease;
+      cursor: pointer;
     }
-    .segmented button.active { background: rgba(88,166,255,0.15); color: var(--accent); }
-    .segmented button:hover:not(.active) { color: var(--text); }
+    .segmented button.active { background: var(--accent); color: var(--bg); box-shadow: 0 2px 8px rgba(88,166,255,0.3); }
+    .segmented button:hover:not(.active) { color: var(--text); background: rgba(88,166,255,0.08); }
 
     /* ---------- Textarea / form fields ---------- */
     .textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6;
-      font-family: var(--mono); resize: vertical; min-height: 70px;
+      width: 100%; background: rgba(13, 17, 23, 0.8); border: 1px solid var(--border); color: var(--text);
+      padding: 12px 14px; border-radius: 8px; font-size: 13px; line-height: 1.6;
+      font-family: inherit; resize: vertical; min-height: 100px;
+      transition: all .2s ease;
     }
-    .textarea:focus { outline: none; border-color: var(--accent); }
-    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
-    .field { margin-bottom: 14px; }
+    .textarea:focus { outline: none; border-color: var(--accent); background: rgba(13, 17, 23, 0.95); box-shadow: 0 0 0 3px rgba(88,166,255,0.1); }
+    .textarea::placeholder { color: var(--muted); }
+    .field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .field { margin-bottom: 18px; }
     .input.full { width: 100%; min-width: 0; }
     select.input { cursor: pointer; }
 
@@ -615,12 +716,126 @@
     .cr-diff-main { flex: 1; overflow-y: auto; padding: 14px 16px; }
 
     /* ---------- Responsive ---------- */
-    @media (max-width: 900px) {
-      .stat-grid { grid-template-columns: repeat(2, 1fr); }
-      .grid-2 { grid-template-columns: 1fr; }
+    /* Desktop XL (1920px+) */
+    @media (min-width: 1920px) {
+      main { padding: 40px 56px 120px; }
+      .stat-grid { grid-template-columns: repeat(5, 1fr); gap: 24px; }
+      h2.title { font-size: 32px; }
+    }
+
+    /* Desktop (1440px - 1919px) */
+    @media (max-width: 1919px) and (min-width: 1440px) {
+      main { padding: 36px 48px 100px; }
+      .stat-grid { grid-template-columns: repeat(5, 1fr); gap: 20px; }
+    }
+
+    /* Laptop (1200px - 1439px) */
+    @media (max-width: 1439px) and (min-width: 1200px) {
+      main { padding: 32px 40px 90px; }
+      .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+      .grid-2 { gap: 18px; }
+    }
+
+    /* Laptop Medium (1024px - 1199px) */
+    @media (max-width: 1199px) and (min-width: 1024px) {
+      main { padding: 28px 36px 80px; }
+      .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; gap: 16px; }
+      h2.title { font-size: 26px; }
+    }
+
+    /* Tablet Landscape (900px - 1023px) */
+    @media (max-width: 1023px) and (min-width: 900px) {
+      :root {
+        --sidebar-w: 64px;
+        --sidebar-expanded: 240px;
+      }
+      main { margin-left: var(--sidebar-w); padding: 24px 32px 80px; width: calc(100% - var(--sidebar-w)); }
+      .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; gap: 14px; }
+      h2.title { font-size: 24px; }
+      .card { padding: 20px; }
+    }
+
+    /* Tablet Portrait (768px - 899px) */
+    @media (max-width: 899px) and (min-width: 768px) {
+      :root {
+        --sidebar-w: 0;
+        --sidebar-expanded: 0;
+        --header-h: 60px;
+      }
+      .sidebar { display: none; }
+      .header { left: 0; padding: 0 20px; }
+      main { margin-left: 0; margin-top: var(--header-h); padding: 24px 28px 80px; width: 100%; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; gap: 16px; }
+      h2.title { font-size: 24px; }
+      .card { padding: 18px; }
       .header .repo-path { display: none; }
-      main { padding: 20px 16px 80px; }
       table.dt .hide-sm { display: none; }
+    }
+
+    /* Mobile Landscape (600px - 767px) */
+    @media (max-width: 767px) and (min-width: 600px) {
+      :root {
+        --sidebar-w: 0;
+        --header-h: 56px;
+      }
+      .sidebar { display: none; }
+      .header { left: 0; padding: 0 16px; }
+      main { margin-left: 0; margin-top: var(--header-h); padding: 20px 20px 80px; width: 100%; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .grid-2 { grid-template-columns: 1fr; gap: 14px; }
+      h2.title { font-size: 22px; }
+      .card { padding: 16px; }
+      .toolbar { gap: 8px; flex-wrap: wrap; }
+      .input { min-width: 100px; padding: 8px 12px; font-size: 12px; }
+      .btn { padding: 8px 12px; font-size: 12px; }
+      table.dt .hide-sm { display: none; }
+    }
+
+    /* Mobile (480px - 599px) */
+    @media (max-width: 599px) and (min-width: 480px) {
+      :root {
+        --sidebar-w: 0;
+        --header-h: 56px;
+      }
+      .sidebar { display: none; }
+      .header { left: 0; padding: 0 16px; }
+      main { margin-left: 0; margin-top: var(--header-h); padding: 16px 16px 70px; width: 100%; }
+      .stat-grid { grid-template-columns: 1fr; gap: 12px; }
+      .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+      h2.title { font-size: 20px; }
+      .subtitle { font-size: 13px; }
+      .card { padding: 14px; }
+      .toolbar { flex-direction: column; gap: 10px; }
+      .input { width: 100%; min-width: unset; padding: 8px 10px; font-size: 12px; }
+      .btn { width: 100%; padding: 8px 10px; font-size: 12px; }
+      table.dt .hide-sm { display: none; }
+    }
+
+    /* Mobile Small (< 480px) */
+    @media (max-width: 479px) {
+      :root {
+        --sidebar-w: 0;
+        --header-h: 52px;
+      }
+      .sidebar { display: none; }
+      .header { left: 0; padding: 0 12px; }
+      .header .repo-name { font-size: 14px; }
+      main { margin-left: 0; margin-top: var(--header-h); padding: 14px 14px 60px; width: 100%; }
+      .stat-grid { grid-template-columns: 1fr; gap: 10px; }
+      .grid-2 { grid-template-columns: 1fr; gap: 10px; }
+      h2.title { font-size: 18px; }
+      .subtitle { font-size: 12px; }
+      .card { padding: 12px; }
+      .toolbar { flex-direction: column; gap: 8px; }
+      .input { width: 100%; padding: 6px 10px; font-size: 11px; }
+      .btn { width: 100%; padding: 6px 10px; font-size: 11px; }
+      .stat-card .label { font-size: 10px; }
+      .stat-card .value { font-size: 20px; }
+      table.dt .hide-sm { display: none; }
+      #toasts { top: 8px; right: 8px; }
     }
   </style>
 </head>
@@ -679,40 +894,52 @@
   <main>
     <!-- ============ DASHBOARD ============ -->
     <section class="section active" id="dashboard">
-      <h2 class="title">Dashboard</h2>
-      <p class="subtitle">Your coding activity across all tracked projects this week.</p>
+      <h2 class="title">Overview</h2>
+      <p class="subtitle">Health of <span class="mono" id="dash-repo-name" style="color:var(--text);">this repo</span> at a glance — branches, working tree, and what needs attention.</p>
 
       <div class="stat-grid" id="stat-grid">
-        <div class="card stat-card"><div class="label">Hours this week</div><div class="value mono">—</div></div>
-        <div class="card stat-card"><div class="label">Most active</div><div class="value">—</div></div>
-        <div class="card stat-card"><div class="label">Total sessions</div><div class="value">—</div></div>
-        <div class="card stat-card"><div class="label">Active projects</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Current branch</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Working tree</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Merged branches</div><div class="value">—</div></div>
+        <div class="card stat-card"><div class="label">Stashes</div><div class="value">—</div></div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><h3>Weekly activity</h3><span class="hint">hours per day</span></div>
-          <div class="chart" id="weekly-chart"></div>
+          <div class="card-head"><h3>Recent commits</h3><span class="hint" id="dash-commits-hint"></span></div>
+          <div id="dash-commits"><div class="loading"><span class="spinner"></span>Loading…</div></div>
         </div>
-        <div class="card shell-box">
-          <div class="card-head"><h3>Shell setup</h3><span class="hint">enable tracking</span></div>
-          <p style="color:var(--muted);font-size:12.5px;">Add a heartbeat to your shell so devtrack records time automatically.</p>
-          <div class="row">
-            <span class="tag">bash</span>
-            <code id="bash-cmd">PROMPT_COMMAND='devtrack ping'</code>
-            <button class="icon-btn" data-copy="bash-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
-          </div>
-          <div class="row">
-            <span class="tag">zsh</span>
-            <code id="zsh-cmd">precmd() { devtrack ping }</code>
-            <button class="icon-btn" data-copy="zsh-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
-          </div>
+        <div class="card">
+          <div class="card-head"><h3>Needs attention</h3><span class="hint">quick actions</span></div>
+          <div id="dash-actions"><div class="loading"><span class="spinner"></span>Loading…</div></div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h3>Projects this week</h3></div>
-        <div id="projects-table"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Weekly activity</h3><span class="hint">time tracked per day</span></div>
+          <div class="chart" id="weekly-chart"></div>
+          <div id="weekly-note"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Projects this week</h3><span class="hint" id="dash-proj-hint"></span></div>
+          <div id="projects-table"></div>
+        </div>
+      </div>
+
+      <div class="card shell-box" id="shell-card">
+        <div class="card-head"><h3>Enable time tracking</h3><span class="hint">optional</span></div>
+        <p style="color:var(--muted);font-size:12.5px;">Add a heartbeat to your shell so devtrack records time automatically. It only records which repo you're in — nothing leaves your machine.</p>
+        <div class="row">
+          <span class="tag">bash</span>
+          <code id="bash-cmd">PROMPT_COMMAND='devtrack ping'</code>
+          <button class="icon-btn" data-copy="bash-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+        </div>
+        <div class="row">
+          <span class="tag">zsh</span>
+          <code id="zsh-cmd">precmd() { devtrack ping }</code>
+          <button class="icon-btn" data-copy="zsh-cmd" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
+        </div>
       </div>
     </section>
 
@@ -981,7 +1208,9 @@
     }
 
     // ---------- Fetch helper (spinner + error toast on every call) ----------
-    async function api(method, path, body) {
+    // Pass { silent: true } to suppress the error toast (used for dashboard
+    // prefetches that fail softly and render their own inline fallback).
+    async function api(method, path, body, { silent = false } = {}) {
       inflight++;
       $('#global-spinner').classList.add('show');
       try {
@@ -995,7 +1224,7 @@
         if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
         return data;
       } catch (err) {
-        toast(err.message || 'Request failed', 'error');
+        if (!silent) toast(err.message || 'Request failed', 'error');
         throw err;
       } finally {
         inflight--;
@@ -1023,6 +1252,7 @@
     function openSection(sec) {
       $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.section === sec));
       $$('.section').forEach((s) => s.classList.toggle('active', s.id === sec));
+      if (sec === 'dashboard') { loadDashboard(); return; } // always show fresh repo health
       const loader = sectionLoader(sec);
       if (loader && !loaded[sec]) { loaded[sec] = true; loader(); }
     }
@@ -1052,31 +1282,163 @@
     // ============================================================
     // DASHBOARD
     // ============================================================
-    const PALETTE = ['#58a6ff', '#3fb950', '#bc8cff', '#d29922', '#f85149', '#39c5cf', '#e3b341'];
+    const PALETTE = ['#6aa3ff', '#3fb950', '#bc8cff', '#e3b341', '#f85149', '#39c5cf', '#a877ff'];
+
+    // SVG icons used across dashboard cards/rows.
+    const DICO = {
+      branch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M6 15c0-5 12-3 12-7"/></svg>',
+      tree: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 22v-4"/><circle cx="12" cy="14" r="4"/><path d="M5 5l2 2M19 5l-2 2"/></svg>',
+      merge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M6 9a6 6 0 0 0 6 6h3"/></svg>',
+      stash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
+      up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+      down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+      scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+      standup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18M3 12h18M3 19h12"/><circle cx="20" cy="19" r="2"/></svg>',
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>',
+    };
 
     async function loadDashboard() {
-      let data;
-      try { data = await api('GET', '/api/summary'); } catch { return; }
-      const weekly = data.weekly || [];
-      const daily = data.daily || {};
+      $('#dash-repo-name').textContent = REPO ? REPO.name : 'this repo';
+      const rp = REPO && REPO.repoPath;
 
-      // Stat cards
-      const totalMs = weekly.reduce((a, p) => a + p.totalMs, 0);
-      const totalSessions = weekly.reduce((a, p) => a + p.sessions, 0);
-      const top = weekly[0];
+      // Everything in parallel; each is independently fail-soft (silent so a
+      // non-git dir or empty tracker doesn't fire error toasts on load).
+      const [info, branches, stashes, summary] = await Promise.all([
+        rp ? api('POST', '/api/repo/info', { repoPath: rp }, { silent: true }).catch(() => null) : null,
+        rp ? api('POST', '/api/branches', { repoPath: rp }, { silent: true }).catch(() => null) : null,
+        rp ? api('POST', '/api/stashes', { repoPath: rp }, { silent: true }).catch(() => null) : null,
+        api('GET', '/api/summary', undefined, { silent: true }).catch(() => null),
+      ]);
+
+      renderDashStats(info, branches, stashes, summary);
+      renderDashCommits(info);
+      renderDashActions(info, branches, stashes);
+      renderWeekly(summary);
+      renderProjects(summary);
+      wireDashGoto();
+    }
+
+    function mergedDeletable(branches) {
+      if (!branches) return [];
+      return (branches.local || []).filter((b) => b.merged && !b.current);
+    }
+
+    function renderDashStats(info, branches, stashes, summary) {
+      const treeTotal = info ? (info.modified + info.staged + info.untracked) : 0;
+      const mergedCount = mergedDeletable(branches).length;
+      const stashCount = (stashes && stashes.length) || 0;
+      const weekMs = summary ? (summary.weekly || []).reduce((a, p) => a + p.totalMs, 0) : 0;
+
+      let branchSub = 'not a git repo';
+      if (info) {
+        const bits = [];
+        if (info.ahead) bits.push('↑' + info.ahead);
+        if (info.behind) bits.push('↓' + info.behind);
+        branchSub = bits.length ? bits.join('  ') + ' vs upstream' : 'in sync with upstream';
+      }
+
       const cards = [
-        { label: 'Hours this week', value: formatTime(totalMs), mono: true, sub: weekly.length + ' projects tracked' },
-        { label: 'Most active', value: top ? top.name : '—', sub: top ? formatTime(top.totalMs) : 'no activity yet' },
-        { label: 'Total sessions', value: String(totalSessions), sub: 'coding sessions' },
-        { label: 'Active projects', value: String(weekly.length), sub: 'with activity' }
+        {
+          label: 'Current branch', accent: 'var(--accent)', ico: DICO.branch, goto: 'branches',
+          value: info ? esc(info.current) : '—', valueClass: 'mono accent', sub: branchSub,
+        },
+        {
+          label: 'Working tree', accent: treeTotal ? 'var(--amber)' : 'var(--green)', ico: DICO.tree, goto: 'branches',
+          value: info ? (treeTotal ? String(treeTotal) : 'clean') : '—',
+          sub: info ? (info.staged + ' staged · ' + info.modified + ' modified · ' + info.untracked + ' untracked') : 'unknown',
+        },
+        {
+          label: 'Merged branches', accent: mergedCount ? 'var(--purple)' : 'var(--muted)', ico: DICO.merge, goto: 'branches',
+          value: String(mergedCount),
+          sub: mergedCount ? 'safe to delete' : 'nothing to clean up',
+        },
+        {
+          label: 'Stashes', accent: stashCount ? 'var(--cyan)' : 'var(--muted)', ico: DICO.stash, goto: 'stashes',
+          value: String(stashCount),
+          sub: stashCount ? 'stashed change set' + (stashCount === 1 ? '' : 's') : 'stash stack empty',
+        },
+        {
+          label: 'Tracked this week', accent: 'var(--accent-2)', ico: DICO.standup, goto: 'dashboard',
+          value: weekMs ? formatTime(weekMs) : '—', valueClass: weekMs ? 'mono' : '',
+          sub: weekMs ? (summary.weekly.length + ' project' + (summary.weekly.length === 1 ? '' : 's')) : 'tracking not set up',
+        },
       ];
+
       $('#stat-grid').innerHTML = cards.map((c) =>
-        '<div class="card stat-card"><div class="label">' + esc(c.label) + '</div>' +
-        '<div class="value' + (c.mono ? ' mono' : '') + '">' + esc(c.value) + '</div>' +
+        '<div class="card stat-card"' + (c.goto && c.goto !== 'dashboard' ? ' data-goto="' + c.goto + '"' : '') +
+        ' style="--sc-accent:' + c.accent + '">' +
+        '<span class="ico">' + c.ico + '</span>' +
+        '<div class="label">' + esc(c.label) + '</div>' +
+        '<div class="value ' + (c.valueClass || '') + '">' + c.value + '</div>' +
         '<div class="sub">' + esc(c.sub) + '</div></div>'
       ).join('');
+    }
 
-      // Weekly chart — Mon..Sun of the current week
+    function renderDashCommits(info) {
+      const commits = (info && info.recentCommits) || [];
+      $('#dash-commits-hint').textContent = commits.length ? 'latest on ' + (info.current || 'HEAD') : '';
+      if (!commits.length) {
+        $('#dash-commits').innerHTML = '<div class="empty" style="padding:28px 12px;"><div class="big">No commits yet</div>' +
+          (info ? 'This branch has no history.' : 'Could not read this repository.') + '</div>';
+        return;
+      }
+      $('#dash-commits').innerHTML = commits.map((c) =>
+        '<div class="dash-commit"><span class="h mono">' + esc(c.hash) + '</span>' +
+        '<span class="s">' + esc(c.subject) + '</span>' +
+        '<span class="t">' + esc(c.date) + '</span></div>'
+      ).join('');
+    }
+
+    function renderDashActions(info, branches, stashes) {
+      const rows = [];
+      const mergedCount = mergedDeletable(branches).length;
+      const stashCount = (stashes && stashes.length) || 0;
+      const treeTotal = info ? (info.modified + info.staged + info.untracked) : 0;
+
+      const row = (ico, tone, title, sub, label, goto) =>
+        '<div class="dash-row"><span class="dr-ico ' + tone + '">' + ico + '</span>' +
+        '<div class="dr-body"><div class="dr-title">' + title + '</div>' +
+        '<div class="dr-sub">' + sub + '</div></div>' +
+        (label ? '<button class="btn" data-goto="' + goto + '">' + label + '</button>' : '') + '</div>';
+
+      if (info && info.ahead) {
+        rows.push(row(DICO.up, 'green', info.ahead + ' commit' + (info.ahead === 1 ? '' : 's') + ' ahead of upstream',
+          'Not yet pushed to the remote', 'Branches', 'branches'));
+      }
+      if (info && info.behind) {
+        rows.push(row(DICO.down, 'amber', info.behind + ' commit' + (info.behind === 1 ? '' : 's') + ' behind upstream',
+          'Your branch is out of date — consider pulling', '', ''));
+      }
+      if (treeTotal) {
+        rows.push(row(DICO.tree, 'amber', treeTotal + ' uncommitted change' + (treeTotal === 1 ? '' : 's'),
+          'In the current working tree', 'Review', 'branches'));
+      }
+      if (mergedCount) {
+        rows.push(row(DICO.merge, 'purple', mergedCount + ' merged branch' + (mergedCount === 1 ? '' : 'es') + ' to clean up',
+          'Fully merged — safe to delete', 'Clean up', 'branches'));
+      }
+      if (stashCount) {
+        rows.push(row(DICO.stash, '', stashCount + ' stash' + (stashCount === 1 ? '' : 'es') + ' waiting',
+          'Review or apply stashed work', 'Stashes', 'stashes'));
+      }
+
+      // Always-available shortcuts.
+      rows.push(row(DICO.scan, '', 'Scan all repos for uncommitted work',
+        'Find dirty working trees across every project', 'Scan', 'status'));
+      rows.push(row(DICO.standup, '', 'Build your standup',
+        'Recent commits across all repos, ready to copy', 'Open', 'standup'));
+
+      if (info && !info.ahead && !info.behind && !treeTotal && !mergedCount && !stashCount) {
+        rows.unshift('<div class="dash-row"><span class="dr-ico green">' + DICO.check + '</span>' +
+          '<div class="dr-body"><div class="dr-title">This repo is in great shape</div>' +
+          '<div class="dr-sub">Nothing uncommitted, in sync with upstream, no cleanup pending</div></div></div>');
+      }
+
+      $('#dash-actions').innerHTML = rows.join('');
+    }
+
+    function renderWeekly(summary) {
+      const daily = (summary && summary.daily) || {};
       const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const now = new Date();
       const monday = new Date(now);
@@ -1098,24 +1460,40 @@
           '<div class="bar" style="height:' + (ms ? Math.max(pct, 3) : 0) + '%" data-val="' + formatTime(ms) + '"></div>' +
           '</div><div class="bar-label">' + label + '</div></div>';
       }).join('');
+      const anyTime = dayTotals.some((ms) => ms > 0);
+      $('#weekly-note').innerHTML = anyTime ? '' :
+        '<p style="color:var(--muted);font-size:12px;margin-top:12px;text-align:center;">No time tracked this week — see “Enable time tracking” below.</p>';
+    }
 
-      // Projects table
+    function renderProjects(summary) {
+      const weekly = (summary && summary.weekly) || [];
+      const shell = $('#shell-card');
       if (!weekly.length) {
-        $('#projects-table').innerHTML = '<div class="empty"><div class="big">No activity tracked yet</div>Add the shell hook above and start coding.</div>';
+        $('#dash-proj-hint').textContent = '';
+        $('#projects-table').innerHTML = '<div class="empty" style="padding:28px 12px;"><div class="big">No activity tracked yet</div>Enable the shell hook below to start.</div>';
+        if (shell) shell.style.display = '';
         return;
       }
+      if (shell) shell.style.display = 'none'; // tracking already works — hide setup
+      $('#dash-proj-hint').textContent = weekly.length + ' active';
       const maxProj = Math.max(...weekly.map((p) => p.totalMs), 1);
       $('#projects-table').innerHTML =
-        '<table class="dt"><thead><tr><th>Project</th><th class="hide-sm">Path</th><th>Hours</th><th>Sessions</th><th>Share</th></tr></thead><tbody>' +
-        weekly.map((p, i) => {
+        '<table class="dt"><thead><tr><th>Project</th><th>Time</th><th>Sessions</th><th>Share</th></tr></thead><tbody>' +
+        weekly.slice(0, 8).map((p, i) => {
           const color = PALETTE[i % PALETTE.length];
           const pct = Math.round((p.totalMs / maxProj) * 100);
           return '<tr><td><b>' + esc(p.name) + '</b></td>' +
-            '<td class="hide-sm mono" style="color:var(--muted);font-size:12px;">' + esc(truncate(p.path, 42)) + '</td>' +
             '<td class="mono">' + formatTime(p.totalMs) + '</td>' +
             '<td>' + p.sessions + '</td>' +
             '<td><div class="proj-bar-track"><div class="proj-bar" style="width:' + pct + '%;background:' + color + '"></div></div></td></tr>';
         }).join('') + '</tbody></table>';
+    }
+
+    // Wire stat cards / action buttons that navigate to another section.
+    function wireDashGoto() {
+      $$('#dashboard [data-goto]').forEach((el) => {
+        el.addEventListener('click', (e) => { e.stopPropagation(); openSection(el.dataset.goto); });
+      });
     }
 
     // ============================================================
@@ -2062,7 +2440,8 @@
       selected.clear();
       updateFloatBar();
       const active = $('.section.active').id;
-      if (sectionLoader(active) && !loaded[active]) { loaded[active] = true; sectionLoader(active)(); }
+      if (active === 'dashboard') loadDashboard();
+      else if (sectionLoader(active) && !loaded[active]) { loaded[active] = true; sectionLoader(active)(); }
     }
 
     // ---------- Header ----------
