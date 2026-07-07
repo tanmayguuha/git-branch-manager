@@ -639,6 +639,26 @@
     /* ---------- ESLint issues ---------- */
     .stat-err { color: var(--red); font-weight: 600; }
     .stat-warn { color: var(--amber); font-weight: 600; }
+    /* File-tree view of lint results */
+    .lint-tree { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 6px 0; overflow: hidden; }
+    .tree-row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: pointer; user-select: none; }
+    .tree-row:hover { background: rgba(88,166,255,0.07); }
+    .tree-caret { width: 12px; height: 12px; flex-shrink: 0; color: var(--muted); transition: transform .12s; }
+    .tree-row.collapsed .tree-caret { transform: rotate(-90deg); }
+    .tree-spacer { width: 12px; flex-shrink: 0; }
+    .tree-icon { width: 15px; height: 15px; flex-shrink: 0; }
+    .tree-folder .tree-icon { color: var(--accent); }
+    .tree-file .tree-icon { color: var(--muted); }
+    .tree-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .tree-file .tree-name { font-family: var(--mono); font-size: 12.5px; }
+    .tree-counts { display: flex; gap: 8px; flex-shrink: 0; font-size: 11.5px; }
+    .tree-children.hidden, .tree-msgs.hidden { display: none; }
+    .tree-msg { display: flex; gap: 10px; align-items: baseline; padding: 3px 12px; font-size: 12px; }
+    .tree-msg:hover { background: rgba(88,166,255,0.04); }
+    .tree-msg .lm-loc { color: var(--muted); font-size: 11px; width: 52px; flex-shrink: 0; text-align: right; }
+    .tree-msg .lm-text { flex: 1; }
+    .tree-msg.warning .lm-text { color: var(--muted); }
+    .tree-msg .lm-rule { color: var(--muted); font-size: 11px; flex-shrink: 0; }
     .lint-file {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
@@ -2199,6 +2219,16 @@
     function initEslint() {
       $('#eslint-scan-btn').addEventListener('click', loadLint);
       $('#eslint-path').addEventListener('keydown', (e) => { if (e.key === 'Enter') loadLint(); });
+      // Collapse/expand folders and files in the tree.
+      $('#eslint-list').addEventListener('click', (e) => {
+        const row = e.target.closest('.tree-row');
+        if (!row) return;
+        const next = row.nextElementSibling;
+        if (next && (next.classList.contains('tree-children') || next.classList.contains('tree-msgs'))) {
+          next.classList.toggle('hidden');
+          row.classList.toggle('collapsed');
+        }
+      });
     }
     async function loadLint() {
       const target = $('#eslint-path').value.trim();
@@ -2225,22 +2255,78 @@
         '<span class="stat-err">' + data.errorCount + ' error' + (data.errorCount === 1 ? '' : 's') + '</span> · ' +
         '<span class="stat-warn">' + data.warningCount + ' warning' + (data.warningCount === 1 ? '' : 's') + '</span> · ' +
         files.length + ' file' + (files.length === 1 ? '' : 's') + ' with issues';
-      $('#eslint-list').innerHTML = files.map((f) =>
-        '<div class="lint-file">' +
-        '<div class="lint-file-head"><span class="lf-path mono">' + esc(f.path) + '</span>' +
-        '<span class="lf-counts">' +
-        (f.errorCount ? '<span class="stat-err">' + f.errorCount + ' err</span>' : '') +
-        (f.warningCount ? '<span class="stat-warn">' + f.warningCount + ' warn</span>' : '') +
-        '</span></div>' +
-        f.messages.map((m) =>
-          '<div class="lint-msg ' + m.severity + '">' +
-          '<span class="lm-loc mono">' + m.line + ':' + m.column + '</span>' +
-          '<span class="lm-text">' + esc(m.message) + '</span>' +
-          (m.ruleId ? '<span class="lm-rule mono">' + esc(m.ruleId) + '</span>' : '') +
-          '</div>'
-        ).join('') +
-        '</div>'
-      ).join('');
+
+      $('#eslint-list').innerHTML = '<div class="lint-tree">' + renderLintNode(buildLintTree(files), 0) + '</div>';
+    }
+
+    // Builds a nested folder tree ({ dirs: Map, files: [] }) from the flat file
+    // list so lint results can be shown like a file explorer.
+    function buildLintTree(files) {
+      const root = { dirs: new Map(), files: [] };
+      files.forEach((f) => {
+        const parts = f.path.split('/');
+        const name = parts.pop();
+        let node = root;
+        parts.forEach((p) => {
+          if (!node.dirs.has(p)) node.dirs.set(p, { dirs: new Map(), files: [] });
+          node = node.dirs.get(p);
+        });
+        node.files.push(Object.assign({}, f, { name: name }));
+      });
+      return root;
+    }
+
+    // Sums error/warning counts across all descendants of a folder node.
+    function countLintNode(node) {
+      let e = 0, w = 0;
+      node.files.forEach((f) => { e += f.errorCount; w += f.warningCount; });
+      node.dirs.forEach((d) => { const c = countLintNode(d); e += c.errorCount; w += c.warningCount; });
+      return { errorCount: e, warningCount: w };
+    }
+
+    function lintCountBadges(o) {
+      return '<span class="tree-counts">' +
+        (o.errorCount ? '<span class="stat-err">' + o.errorCount + ' err</span>' : '') +
+        (o.warningCount ? '<span class="stat-warn">' + o.warningCount + ' warn</span>' : '') +
+        '</span>';
+    }
+
+    function renderLintNode(node, depth) {
+      const caret = '<svg class="tree-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
+      const folderIcon = '<svg class="tree-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+      const fileIcon = '<svg class="tree-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+      const pad = 12 + depth * 14;
+      let html = '';
+
+      [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0])).forEach(([name, child]) => {
+        html +=
+          '<div class="tree-row tree-folder" style="padding-left:' + pad + 'px">' +
+          caret + folderIcon +
+          '<span class="tree-name">' + esc(name) + '</span>' +
+          lintCountBadges(countLintNode(child)) +
+          '</div>' +
+          '<div class="tree-children">' + renderLintNode(child, depth + 1) + '</div>';
+      });
+
+      node.files.forEach((f) => {
+        html +=
+          '<div class="tree-row tree-file" style="padding-left:' + pad + 'px">' +
+          '<span class="tree-spacer"></span>' + fileIcon +
+          '<span class="tree-name" title="' + esc(f.path) + '">' + esc(f.name) + '</span>' +
+          lintCountBadges(f) +
+          '</div>' +
+          '<div class="tree-msgs" style="padding-left:' + (pad + 20) + 'px">' +
+          f.messages.map((m) =>
+            '<div class="tree-msg ' + m.severity + '">' +
+            '<span class="lm-loc mono">' + m.line + ':' + m.column + '</span>' +
+            '<span class="lm-text">' + esc(m.message) + '</span>' +
+            (m.ruleId ? '<span class="lm-rule mono">' + esc(m.ruleId) + '</span>' : '') +
+            '</div>'
+          ).join('') +
+          '</div>';
+      });
+
+      return html;
     }
 
     // ============================================================
