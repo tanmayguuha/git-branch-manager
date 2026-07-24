@@ -10,6 +10,7 @@ const store = require('../store');
 const system = require('../system');
 const git = require('../git');
 const lint = require('../lint');
+const typecheck = require('../typecheck');
 
 const router = express.Router();
 
@@ -319,6 +320,20 @@ router.post('/lint', async (req, res) => {
     res.json(lint.summarize(results, repoPath));
   } catch (err) {
     res.status(500).json({ error: err.message || 'lint failed' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// TypeScript type-check
+// ---------------------------------------------------------------------------
+
+router.post('/typecheck', async (req, res) => {
+  const repoPath = pickRepo(req);
+  try {
+    const raw = await typecheck.runTypecheck(repoPath);
+    res.json(typecheck.summarize(raw, repoPath));
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'type check failed' });
   }
 });
 

@@ -639,6 +639,7 @@
     /* ---------- ESLint issues ---------- */
     .stat-err { color: var(--red); font-weight: 600; }
     .stat-warn { color: var(--amber); font-weight: 600; }
+    .stat-files { color: var(--muted); font-weight: 600; }
     /* File-tree view of lint results */
     .lint-tree { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 6px 0; overflow: hidden; }
     .tree-row { display: flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: pointer; user-select: none; }
@@ -891,6 +892,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="6" width="8" height="14" rx="4"/><path d="M8 12H4M20 12h-4M10 3l1 3M14 3l-1 3M4 8l3 2M20 8l-3 2M4 18l3-2M20 18l-3-2"/></svg>
       <span class="tip">ESLint issues</span>
     </button>
+    <button class="nav-btn" data-section="typecheck" aria-label="Typecheck">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 5-5"/></svg>
+      <span class="tip">Typecheck</span>
+    </button>
     <button class="nav-btn" data-section="ports" aria-label="Ports">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>
       <span class="tip">Port manager</span>
@@ -1070,6 +1075,21 @@
         <span class="stat-chip" id="eslint-summary" style="color:var(--muted);font-size:13px;"></span>
       </div>
       <div id="eslint-list"></div>
+    </section>
+
+    <!-- ============ TYPECHECK ============ -->
+    <section class="section" id="typecheck">
+      <h2 class="title">TypeScript issues</h2>
+      <p class="subtitle">Type-check the current repository via its typecheck script (pnpm), or a local tsc if it has none.</p>
+      <div class="toolbar">
+        <button class="btn primary" id="typecheck-scan-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+          Run Typecheck
+        </button>
+        <span class="grow"></span>
+        <span class="stat-chip" id="typecheck-summary" style="color:var(--muted);font-size:13px;"></span>
+      </div>
+      <div id="typecheck-list"></div>
     </section>
 
     <!-- ============ PORTS ============ -->
@@ -1266,6 +1286,7 @@
         standup: initStandup,
         notes: loadNotes,
         eslint: initEslint,
+        typecheck: initTypecheck,
         ports: loadPorts,
       })[sec];
     }
@@ -2276,18 +2297,23 @@
       return root;
     }
 
-    // Sums error/warning counts across all descendants of a folder node.
+    // Sums error/warning counts and the number of files with issues across
+    // all descendants of a folder node (every file in the tree has issues —
+    // buildLintTree is only ever fed files that do).
     function countLintNode(node) {
-      let e = 0, w = 0;
-      node.files.forEach((f) => { e += f.errorCount; w += f.warningCount; });
-      node.dirs.forEach((d) => { const c = countLintNode(d); e += c.errorCount; w += c.warningCount; });
-      return { errorCount: e, warningCount: w };
+      let e = 0, w = 0, f = 0;
+      node.files.forEach((file) => { e += file.errorCount; w += file.warningCount; f += 1; });
+      node.dirs.forEach((d) => { const c = countLintNode(d); e += c.errorCount; w += c.warningCount; f += c.fileCount; });
+      return { errorCount: e, warningCount: w, fileCount: f };
     }
 
+    // `o.fileCount` is only present for folder rows (countLintNode's result) —
+    // individual file rows pass the file record itself, which has no fileCount.
     function lintCountBadges(o) {
       return '<span class="tree-counts">' +
         (o.errorCount ? '<span class="stat-err">' + o.errorCount + ' err</span>' : '') +
         (o.warningCount ? '<span class="stat-warn">' + o.warningCount + ' warn</span>' : '') +
+        (o.fileCount != null ? '<span class="stat-files">' + o.fileCount + ' file' + (o.fileCount === 1 ? '' : 's') + '</span>' : '') +
         '</span>';
     }
 
@@ -2327,6 +2353,52 @@
       });
 
       return html;
+    }
+
+    // ============================================================
+    // TYPESCRIPT TYPE-CHECK
+    // ============================================================
+    // Reuses the ESLint tree builder/renderer (buildLintTree / renderLintNode)
+    // as-is — the backend shapes typecheck results the same way (TS error
+    // codes fill the `ruleId` slot), so the same folder-tree UI works here too.
+    function initTypecheck() {
+      $('#typecheck-scan-btn').addEventListener('click', loadTypecheck);
+      $('#typecheck-list').addEventListener('click', (e) => {
+        const row = e.target.closest('.tree-row');
+        if (!row) return;
+        const next = row.nextElementSibling;
+        if (next && (next.classList.contains('tree-children') || next.classList.contains('tree-msgs'))) {
+          next.classList.toggle('hidden');
+          row.classList.toggle('collapsed');
+        }
+      });
+    }
+    async function loadTypecheck() {
+      $('#typecheck-list').innerHTML = loadingHTML('Running typecheck…');
+      $('#typecheck-summary').textContent = '';
+      let data;
+      try {
+        data = await api('POST', '/api/typecheck', { repoPath: REPO.repoPath });
+      } catch (err) {
+        $('#typecheck-list').innerHTML = '<div class="empty"><div class="big">Could not run typecheck</div>' + esc(err.message || '') + '</div>';
+        return;
+      }
+      renderTypecheck(data);
+    }
+    function renderTypecheck(data) {
+      const files = data.files || [];
+      if (!files.length) {
+        $('#typecheck-summary').textContent = '';
+        $('#typecheck-list').innerHTML = '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 6 9 17l-5-5"/></svg>' +
+          '<div class="big">No issues found</div>Type checking didn’t flag anything in this project.</div>';
+        return;
+      }
+      $('#typecheck-summary').innerHTML =
+        '<span class="stat-err">' + data.errorCount + ' error' + (data.errorCount === 1 ? '' : 's') + '</span>' +
+        (data.warningCount ? ' · <span class="stat-warn">' + data.warningCount + ' warning' + (data.warningCount === 1 ? '' : 's') + '</span>' : '') +
+        ' · ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' with issues';
+
+      $('#typecheck-list').innerHTML = '<div class="lint-tree">' + renderLintNode(buildLintTree(files), 0) + '</div>';
     }
 
     // ============================================================
