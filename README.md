@@ -12,7 +12,7 @@ A local developer dashboard for git project management and time tracking. Runs e
 - Port management — list, kill, block/reserve local dev ports
 - Action audit log for all mutating git operations
 
----
+--- 
 
 ## Requirements
 
