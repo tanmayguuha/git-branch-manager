@@ -10,8 +10,12 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
+// Points at tsc's actual JS entry point (not the node_modules/.bin shim) so
+// it can be run with `node <path>` directly — the .bin shim is a shell script
+// on POSIX and an extensionless file on Windows that execFile() can't launch
+// without a shell.
 function findTscBin(repoPath) {
-  const bin = path.join(repoPath, 'node_modules', '.bin', 'tsc');
+  const bin = path.join(repoPath, 'node_modules', 'typescript', 'lib', 'tsc.js');
   return fs.existsSync(bin) ? bin : null;
 }
 
@@ -76,15 +80,20 @@ function runTypecheck(repoPath) {
 
     const scripts = readPkgScripts(repoPath);
     if (scripts.typecheck) {
+      // Run via `npm run`, not the project's own package manager (pnpm/yarn/…):
+      // npm ships with node and `npm run <script>` just reads package.json and
+      // executes it with node_modules/.bin on PATH, regardless of which tool
+      // installed the dependencies. `shell: true` is required on Windows,
+      // where npm is an `npm.cmd` shim that execFile can't launch directly.
       // No extra flags appended here: pnpm/npm tack `-- extra args` onto the
       // end of the whole script string, which can attach to the wrong command
       // in a chained script (e.g. `tsc --noEmit && next build`). Piped (non-TTY)
       // stdout already makes tsc non-pretty by default, so this isn't needed.
       execFile(
-        'pnpm',
+        'npm',
         ['run', 'typecheck'],
-        opts,
-        handle('`pnpm` was not found on PATH. Install pnpm to run this project’s `typecheck` script.')
+        { ...opts, shell: true },
+        handle('`npm` was not found on PATH.')
       );
       return;
     }
@@ -92,8 +101,8 @@ function runTypecheck(repoPath) {
     const tsc = findTscBin(repoPath);
     if (tsc && hasTsconfig(repoPath)) {
       execFile(
-        path.join('.', 'node_modules', '.bin', 'tsc'),
-        ['--noEmit', '--pretty', 'false'],
+        process.execPath,
+        [tsc, '--noEmit', '--pretty', 'false'],
         opts,
         handle('`tsc` was not found.')
       );

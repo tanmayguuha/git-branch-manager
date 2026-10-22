@@ -7,8 +7,12 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
+// Points at ESLint's actual JS entry point (not the node_modules/.bin shim) so
+// it can be run with `node <path>` directly — the .bin shim is a shell script
+// on POSIX and an extensionless file on Windows that execFile() can't launch
+// without a shell.
 function findEslintBin(repoPath) {
-  const bin = path.join(repoPath, 'node_modules', '.bin', 'eslint');
+  const bin = path.join(repoPath, 'node_modules', 'eslint', 'bin', 'eslint.js');
   return fs.existsSync(bin) ? bin : null;
 }
 
@@ -65,13 +69,14 @@ function runEslint(repoPath, target) {
     } catch (e) {
       return reject(e);
     }
-    // Run via the relative bin path with cwd set to repoPath — keeps error
-    // output (and the command echoed in it) short instead of leaking the
-    // full absolute path. Large/type-aware projects can take a while, so
-    // give ESLint several minutes rather than the previous 30s.
+    // Run ESLint's JS entry point through the current `node` binary, with cwd
+    // set to repoPath — keeps error output short (no leaked absolute paths)
+    // and works cross-platform without needing a shell. Large/type-aware
+    // projects can take a while, so give ESLint several minutes rather than
+    // the previous 30s.
     execFile(
-      path.join('.', 'node_modules', '.bin', 'eslint'),
-      [rel || '.', '--format', 'json'],
+      process.execPath,
+      [bin, rel || '.', '--format', 'json'],
       { cwd: repoPath, timeout: 5 * 60 * 1000, maxBuffer: 100 * 1024 * 1024 },
       (err, stdout, stderr) => {
         // ESLint exits 1 when it finds lint errors — that's a normal result, not a failure.

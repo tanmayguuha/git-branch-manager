@@ -3,7 +3,7 @@
 const express = require('express');
 const path = require('path');
 const os = require('os');
-const { execSync } = require('child_process');
+const fs = require('fs');
 
 const { readPings, sessionsFor } = require('../tracker');
 const store = require('../store');
@@ -14,23 +14,48 @@ const typecheck = require('../typecheck');
 
 const router = express.Router();
 
-// Finds git repos under the home directory (max depth 4). Shared by the
-// project switcher, standup helper and the uncommitted-changes overview.
+// Finds git repos under the home directory (max depth 4), plus the active
+// repo even if it lives outside that tree (a different drive, a mapped
+// network path, etc) — otherwise the standup helper and uncommitted-changes
+// overview would never see the very project devtrack is pointed at. Shared
+// by the project switcher, standup helper and the uncommitted-changes
+// overview. A plain recursive walk (rather than shelling out to the Unix
+// `find` command) so this works on native Windows too, not just POSIX shells.
 function scanRepos() {
-  try {
-    return execSync(`find ${os.homedir()} -maxdepth 4 -name ".git" -type d 2>/dev/null`, {
-      timeout: 8000,
-      maxBuffer: 10 * 1024 * 1024,
-    })
-      .toString()
-      .trim()
-      .split('\n')
-      .filter(Boolean)
-      .map((p) => p.replace(/\/\.git$/, ''))
-      .map((p) => ({ name: path.basename(p), path: p }));
-  } catch {
-    return [];
+  const home = os.homedir();
+  const maxDepth = 4;
+  const results = [];
+  const seen = new Set();
+
+  function add(repoPath) {
+    if (seen.has(repoPath)) return;
+    seen.add(repoPath);
+    results.push({ name: path.basename(repoPath), path: repoPath });
   }
+
+  function walk(dir, depth) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return; // permission denied, etc — skip this branch
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name === '.git') {
+        add(dir);
+        continue;
+      }
+      if (entry.name === 'node_modules') continue;
+      if (depth < maxDepth) walk(path.join(dir, entry.name), depth + 1);
+    }
+  }
+
+  walk(home, 1);
+
+  if (fs.existsSync(path.join(activeRepo, '.git'))) add(activeRepo);
+
+  return results;
 }
 
 // Run an async fn over items with limited concurrency (keeps multi-repo git
